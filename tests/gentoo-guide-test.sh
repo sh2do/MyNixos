@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Safety lint for docs/GENTOO-INSTALL.md, the Gentoo install guide the user
+# types by hand (run: bash tests/gentoo-guide-test.sh). It reads the guide's
+# ```sh blocks; prose may mention anything.
+cd "$(dirname "$0")/.." || exit 1
+source tests/lib.sh
+GUIDE=${GUIDE:-$PWD/docs/GENTOO-INSTALL.md}
+LABEL='^\*\*Runs in: (NixOS host \((root|you)\)|rescue \(RAM\)|chroot|Gentoo \((root|you)\))\*\*$'
+DESTRUCTIVE='(^|[[:space:];|&])(resize2fs|parted|mkfs(\.[a-z0-9]+)?|wipefs|sgdisk)( |$)'
+
+# commands — every line inside a ```sh block, as "<chapter>\t<line>"
+commands() {
+  awk '/^## [0-9]+\./ { ch = $2 + 0 }
+       /^```sh/ { inblock = 1; next }
+       /^```/ { inblock = 0; next }
+       inblock && $0 !~ /^[[:space:]]*(#|$)/ { print ch "\t" $0 }' "$GUIDE"
+}
+
+# blocks — each ```sh block joined onto one line, after its label: "<label>\t<cmds>"
+blocks() {
+  awk '/^```sh/ { inblock = 1; body = ""; next }
+       /^```/ && inblock { inblock = 0; print label "\t" body; next }
+       inblock { body = body " ; " $0; next }
+       NF { label = $0 }' "$GUIDE"
+}
+
+test_every_command_block_is_labelled() {
+  [ -f "$GUIDE" ]
+  local bad
+  # The regex goes through ENVIRON: awk -v would eat its backslashes.
+  bad=$(LABEL="$LABEL" awk '/^```sh/ { if (last !~ ENVIRON["LABEL"]) print NR": "last } NF { last = $0 }' "$GUIDE")
+  if [ -n "$bad" ]; then echo "    unlabelled blocks (line: text before):"; echo "$bad" | sed 's/^/      /'; return 1; fi
+}
+
+test_destructive_commands_only_touch_p2_or_p3() {
+  [ -f "$GUIDE" ]
+  local line bad=0
+  while IFS=$'\t' read -r _ line; do
+    grep -qE "$DESTRUCTIVE" <<<"$line" || continue
+    if grep -q 'nvme0n1p1' <<<"$line" || ! grep -qE '/dev/nvme0n1(p2|p3)?( |$)' <<<"$line"; then
+      echo "    wrong target: $line"; bad=1
+    fi
+    if grep -qE '(^|[ ;|&])mkfs' <<<"$line" && ! grep -q 'nvme0n1p3' <<<"$line"; then
+      echo "    mkfs off p3: $line"; bad=1
+    fi
+  done < <(commands)
+  [ "$bad" -eq 0 ]
+}
+
+test_shrink_order_is_safe() {
+  [ -f "$GUIDE" ]
+  local ch2 shrink part grow
+  ch2=$(commands | awk -F'\t' '$1 == 2 { print NR "\t" $2 }')
+  shrink=$(grep -m1 -E 'resize2fs /dev/nvme0n1p2 [0-9]+G( |$)' <<<"$ch2")
+  part=$(grep -m1 -E 'resizepart 2 [0-9]+GiB' <<<"$ch2")
+  grow=$(grep -E 'resize2fs /dev/nvme0n1p2$' <<<"$ch2" | tail -1)
+  [ -n "$shrink" ] && [ -n "$part" ] && [ -n "$grow" ] || { echo "    missing shrink / resizepart / grow in chapter 2"; return 1; }
+  [ "${shrink%%$'\t'*}" -lt "${part%%$'\t'*}" ] && [ "${part%%$'\t'*}" -lt "${grow%%$'\t'*}" ] \
+    || { echo "    order must be: resize2fs <size>, resizepart, resize2fs"; return 1; }
+  local fs end
+  fs=$(grep -oE 'p2 [0-9]+G' <<<"$shrink" | grep -oE '[0-9]+G' | tr -d G)
+  end=$(grep -oE 'resizepart 2 [0-9]+' <<<"$part" | grep -oE '[0-9]+$')
+  [ "$fs" -lt "$end" ] || { echo "    filesystem ${fs}G must be smaller than the partition end ${end}GiB"; return 1; }
+}
+
+test_guide_never_installs_bootloader() {
+  [ -f "$GUIDE" ]
+  if commands | grep -E 'bootctl +(install|update)|grub-install'; then return 1; fi
+}
+
+test_destructive_steps_show_lsblk_first() {
+  [ -f "$GUIDE" ]
+  local ch2 first_lsblk first_destructive
+  ch2=$(commands | awk -F'\t' '$1 == 2 { print NR "\t" $2 }')
+  first_lsblk=$(grep -m1 -E $'\tlsblk' <<<"$ch2" | cut -f1)
+  first_destructive=$(grep -m1 -E "$DESTRUCTIVE" <<<"$ch2" | cut -f1)
+  [ -n "$first_lsblk" ] && [ -n "$first_destructive" ] && [ "$first_lsblk" -lt "$first_destructive" ] \
+    || { echo "    chapter 2 must run lsblk before its first destructive command"; return 1; }
+}
+
+test_every_step_has_a_check() {
+  [ -f "$GUIDE" ]
+  local bad
+  bad=$(awk '/^##+ / { if (step != "" && !seen) print step; step = ""; seen = 0 }
+             /^### / { step = NR": "$0 }
+             /^You should see:/ { seen = 1 }
+             END { if (step != "" && !seen) print step }' "$GUIDE")
+  if [ -n "$bad" ]; then echo "    steps without 'You should see:':"; echo "$bad" | sed 's/^/      /'; return 1; fi
+}
+
+for t in test_every_command_block_is_labelled test_destructive_commands_only_touch_p2_or_p3 \
+  test_shrink_order_is_safe test_guide_never_installs_bootloader test_destructive_steps_show_lsblk_first \
+  test_every_step_has_a_check; do
+  run_test "$t"
+done
+finish
