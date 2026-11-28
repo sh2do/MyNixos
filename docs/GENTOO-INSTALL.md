@@ -112,7 +112,7 @@ sudo -i
 ```
 
 You should see: a prompt like `[root@nixos:~]#`. If the screen text is tiny,
-`setfont ter-v32n` makes it bigger.
+`setfont -d` doubles its size.
 
 ### 2.3 Check the disk isn't in use
 
@@ -265,6 +265,10 @@ underneath.
 **Runs in: NixOS host (you)**
 ```sh
 sudo -i
+```
+
+**Runs in: NixOS host (root)**
+```sh
 nix shell nixpkgs#btrfs-progs nixpkgs#gnupg
 ```
 
@@ -336,6 +340,8 @@ The `desktop-openrc` stage3 is built for the desktop profile with OpenRC,
 which saves you rebuilding much of it later. Gentoo publishes a new one each
 week, and `latest-….txt` names the current file. `$B` and `$S` are just
 shell variables to save typing. The `.asc` file is the signature.
+`$S` only lives in this shell. If the terminal closes before 3.6, do 3.1
+again, `cd /mnt/gentoo`, and get it back with `S=$(ls stage3-*.tar.xz)`.
 
 You should see: a filename like `stage3-amd64-desktop-openrc-20261122T164601Z.tar.xz`,
 then two downloads, the big one about 850 MiB.
@@ -415,12 +421,16 @@ chroot /mnt/gentoo /bin/bash
 ```sh
 source /etc/profile
 export PS1="(chroot) ${PS1}"
+export TERM=xterm-256color
 cat /etc/os-release | head -2
 ```
 
 `chroot` starts a shell with `/mnt/gentoo` as its `/`. From here on, `/etc`
 is Gentoo's `/etc`. `source /etc/profile` loads Gentoo's environment, and the
 `PS1` line puts `(chroot)` in your prompt so you always know where you are.
+The chroot inherits your NixOS terminal's `TERM` (`foot`, `kitty` or
+`ghostty`), and Gentoo may not have a description for it yet, so `nano`
+would refuse to start. `xterm-256color` is one every system knows.
 
 You should see: a prompt starting with `(chroot)`, and `NAME="Gentoo"`.
 
@@ -443,8 +453,16 @@ mount --bind /run /mnt/gentoo/run && mount --make-slave /mnt/gentoo/run
 chroot /mnt/gentoo /bin/bash
 ```
 
-Then `source /etc/profile` and the `PS1` line again. To leave cleanly, type
-`exit`, then:
+Then, inside:
+
+**Runs in: chroot**
+```sh
+source /etc/profile
+export PS1="(chroot) ${PS1}"
+export TERM=xterm-256color
+```
+
+To leave cleanly, type `exit`, then:
 
 **Runs in: NixOS host (root)**
 ```sh
@@ -674,7 +692,10 @@ mkdir -p /etc/cmdline.d
 ln -s /etc/kernel/cmdline /etc/cmdline.d/00-installkernel.conf
 mkdir -p /etc/dracut.conf.d
 printf '%s\n' 'hostonly="yes"' 'add_dracutmodules+=" btrfs "' 'omit_drivers+=" nvidia nvidia_drm nvidia_modeset nvidia_uvm "' > /etc/dracut.conf.d/gentoo.conf
+echo gentoo > /etc/kernel/entry-token
+dbus-uuidgen --ensure=/etc/machine-id
 sha256sum /efi/EFI/systemd/systemd-bootx64.efi | tee /root/sd-boot-before.sha256
+emerge --ask --oneshot --changed-use sys-kernel/installkernel sys-apps/systemd-utils
 ```
 
 Everything here happens before a kernel exists:
@@ -692,11 +713,21 @@ Everything here happens before a kernel exists:
     small on the shared ESP.
   - `btrfs` makes sure it can mount your root.
   - NVIDIA stays out, because the desktop runs on the Intel GPU.
+- **`entry-token`** fixes the name of Gentoo's boot entries as
+  `gentoo-<version>.conf`. Without it they'd be named after the
+  machine-id, a long random hash.
+- **`machine-id`** is this install's unique ID. `--ensure` creates
+  `/etc/machine-id` only if it's missing. It's separate from NixOS's ID.
 - **The `sha256sum` line** records a fingerprint of NixOS's bootloader
   binary. Nothing here should replace it. You compare in 4.11 to be sure.
+- **The last line** rebuilds installkernel and systemd-utils with the new
+  flags. Both are already installed, and Portage doesn't rebuild a package
+  just because its flags changed. `--changed-use` says "rebuild if they
+  did".
 
-You should see: `cat /etc/kernel/cmdline` printing the line, and a hash
-saved in `/root/sd-boot-before.sha256`.
+You should see: `cat /etc/kernel/cmdline` printing the line, a hash saved in
+`/root/sd-boot-before.sha256`, and the last `emerge` rebuilding the two
+packages with `systemd-boot` and `kernel-install` shown as on.
 
 ### 4.11 Install the kernel
 
@@ -723,9 +754,9 @@ You should see:
 - `cat /efi/loader/entries/gentoo-*.conf` showing your cmdline;
 - `sha256sum -c` printing `OK`.
 
-If it prints `FAILED`, Gentoo replaced the loader binary. That's harmless
-(it's the same systemd-boot, and it reads every entry), but tell me, and
-NixOS's next switch will reinstall its own.
+If it prints `FAILED`, Gentoo replaced the loader binary. That's harmless:
+it's the same systemd-boot, and it reads every entry. NixOS only puts its
+own copy back if that one is newer. Tell me anyway, so we know it happens.
 
 ### 4.12 Users, sudo and services
 
@@ -865,6 +896,27 @@ NixOS's boot builder only deletes entries whose names start with `nixos`,
 so this should hold every time. This checks it on your machine.
 
 You should see: the `gentoo-<version>.conf` file still listed.
+
+### 5.5 Keep the ESP tidy after kernel updates
+
+Every new `gentoo-kernel-bin` version is installed **next to** the old one,
+and each one puts a kernel and initramfs on the shared 1G ESP. After a world
+update that brought a new kernel, boot it once, then:
+
+**Runs in: Gentoo (root)**
+```sh
+emerge --ask --depclean
+ls /efi/loader/entries/
+df -h /efi
+```
+
+`--depclean` removes packages nothing needs any more, including old kernel
+versions. Removing a kernel package also removes its files and entry from
+the ESP. Read the list before you say yes. NixOS keeps up to 10 of its own
+generations on the same ESP, so keep an eye on `df`.
+
+You should see: one `gentoo-*.conf` per kernel you still want, and the ESP
+under about 80% full.
 
 ## 6. Graphics and the two compositors
 
@@ -1052,12 +1104,14 @@ stays as the fallback the whole time.
 ```sh
 emerge --ask sys-kernel/gentoo-sources
 eselect kernel list
-eselect kernel set 1
+eselect kernel set linux-<version>-gentoo
 ls -l /usr/src/linux
 ```
 
 `gentoo-sources` is the kernel source with Gentoo's patches. `eselect
 kernel` points the `/usr/src/linux` symlink at the version you'll build.
+The list also shows `linux-<version>-gentoo-dist`, which is the bin kernel's
+own tree. Pick the one **without** `-dist`, by its name.
 
 You should see: `/usr/src/linux -> linux-<version>-gentoo`.
 
@@ -1070,11 +1124,16 @@ Then:
 **Runs in: Gentoo (root)**
 ```sh
 cd /usr/src/linux
+cp /lib/modules/$(uname -r)/build/.config .config
+make olddefconfig
 make localmodconfig
 make menuconfig
 ```
 
-`localmodconfig` takes the running kernel's config and switches off every
+A fresh source tree has no config. The `cp` borrows the bin kernel's (its
+build tree lives under `/lib/modules/<version>/build`), and `olddefconfig`
+fills in defaults for any options that are new in your version.
+`localmodconfig` then takes that config and switches off every
 module that isn't currently loaded. A 6,000-module distribution kernel
 becomes a kernel for **this** laptop. `menuconfig` is the menu where you
 can look around and change things. Search with `/`, for example for

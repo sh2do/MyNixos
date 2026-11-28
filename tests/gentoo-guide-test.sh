@@ -129,10 +129,68 @@ test_entry_survives_switch_is_checked() {
     || { echo "    chapter 5 must run nh os switch, then check the gentoo entry is still there"; return 1; }
 }
 
+# before PATTERN_A PATTERN_B — the first command matching A comes before the first matching B
+before() {
+  local a b
+  a=$(commands | grep -n -m1 -E "$1" | cut -d: -f1)
+  b=$(commands | grep -n -m1 -E "$2" | cut -d: -f1)
+  [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] || { echo "    '$1' must come before '$2'"; return 1; }
+}
+
+test_entry_token_and_machine_id_set_before_kernel() {
+  [ -f "$GUIDE" ]
+  before 'echo gentoo > /etc/kernel/entry-token' 'emerge .*gentoo-kernel-bin'
+  before 'machine-id' 'emerge .*gentoo-kernel-bin'
+}
+
+test_installkernel_rebuilt_with_new_flags() {
+  [ -f "$GUIDE" ]
+  before 'emerge .*--changed-use .*sys-kernel/installkernel' 'emerge .*gentoo-kernel-bin'
+}
+
+test_old_bin_kernels_get_cleaned() {
+  [ -f "$GUIDE" ]
+  commands | awk -F'\t' '$1 >= 5' | grep -q 'emerge --ask --depclean' \
+    || { echo "    no depclean step for old gentoo-kernel-bin versions after first boot"; return 1; }
+}
+
+test_localmodconfig_starts_from_a_config() {
+  [ -f "$GUIDE" ]
+  before 'cp .*/\.config \.config' 'make localmodconfig'
+}
+
+test_no_commands_that_fail_harmlessly() {
+  [ -f "$GUIDE" ]
+  if grep -E 'setfont ter-' "$GUIDE"; then echo "    the rescue image has no Terminus fonts"; return 1; fi
+  if grep -F 'will reinstall its own' "$GUIDE"; then echo "    NixOS keeps a newer loader binary; don't promise a reinstall"; return 1; fi
+  if commands | grep -E 'eselect kernel set [0-9]'; then echo "    a bare number can pick the -gentoo-dist tree"; return 1; fi
+}
+
+test_you_blocks_stay_unprivileged() {
+  [ -f "$GUIDE" ]
+  local bad
+  bad=$(blocks | grep -E '^\*\*Runs in: [^*]*\(you\)\*\*'$'\t' | grep -E 'sudo -i ; [^ ]' || true)
+  if [ -n "$bad" ]; then echo "    commands after 'sudo -i' in a (you) block:"; echo "$bad" | cut -c1-160 | sed 's/^/      /'; return 1; fi
+}
+
+test_chroot_entry_sets_a_known_term() {
+  [ -f "$GUIDE" ]
+  [ "$(commands | grep -c 'export TERM=xterm-256color')" -ge 2 ] \
+    || { echo "    both chroot entries (3.8, 3.9) need export TERM=xterm-256color"; return 1; }
+}
+
+test_lost_stage3_variable_can_be_recovered() {
+  [ -f "$GUIDE" ]
+  grep -qF 'S=$(ls stage3-*.tar.xz)' "$GUIDE" || { echo "    no way to set \$S again after a lost shell"; return 1; }
+}
+
 for t in test_every_command_block_is_labelled test_destructive_commands_only_touch_p2_or_p3 \
   test_shrink_order_is_safe test_guide_never_installs_bootloader test_destructive_steps_show_lsblk_first \
   test_every_step_has_a_check test_guide_checks_esp_space_before_kernel test_chroot_only_commands_are_in_chroot \
-  test_rescue_is_removed_at_the_end test_nvidia_uses_open_modules test_entry_survives_switch_is_checked; do
+  test_rescue_is_removed_at_the_end test_nvidia_uses_open_modules test_entry_survives_switch_is_checked \
+  test_entry_token_and_machine_id_set_before_kernel test_installkernel_rebuilt_with_new_flags test_old_bin_kernels_get_cleaned \
+  test_localmodconfig_starts_from_a_config test_no_commands_that_fail_harmlessly test_you_blocks_stay_unprivileged \
+  test_chroot_entry_sets_a_known_term test_lost_stage3_variable_can_be_recovered; do
   run_test "$t"
 done
 finish
