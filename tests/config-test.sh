@@ -135,10 +135,21 @@ test_gaming_is_wired() {
   assert_contains "$(cat "$templates/MangoHud.conf")" "toggle_hud=Shift_L+F12"
 }
 
+test_rescue_entry_is_declared() {
+  assert_eq "$(sys_eval boot.loader.systemd-boot.extraFiles --apply 'f: builtins.sort builtins.lessThan (builtins.attrNames f)')" '["rescue/bzImage","rescue/initrd"]'
+  local e; e=$(sys_eval 'boot.loader.systemd-boot.extraEntries."rescue.conf"')
+  assert_contains "$e" "title NixOS rescue (RAM)"
+  assert_contains "$e" "linux /rescue/bzImage"
+  assert_contains "$e" "initrd /rescue/initrd"
+  assert_contains "$e" "init=/nix/store/"
+  assert_contains "$e" "sort-key z-rescue"
+}
+
 for t in test_polkit_agent_runs_in_every_graphical_session test_look_is_declared test_leftovers_are_gone \
   test_umbriel_starship_only_on_its_own_terminals test_umbriel_terminal_floats_like_foot test_umbriel_windows_bleed_like_ink test_umbriel_keeps_clipboard_history test_umbriel_shell_restarts_on_switch \
   test_menus_are_dripping_glass test_apps_follow_the_wallpaper; do
   run_test "$t"
 done
 run_test test_gaming_is_wired
+run_test test_rescue_entry_is_declared
 finish
