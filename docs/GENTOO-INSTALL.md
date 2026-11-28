@@ -455,3 +455,308 @@ umount -R /mnt/gentoo
 
 You should see: no errors. If it says `target is busy`, a shell is still
 `cd`'d inside. `cd /` there and try again.
+
+## 4. Inside the chroot: build the system
+
+Everything in this chapter runs at the `(chroot)` prompt. This is where you
+meet **Portage**, Gentoo's package manager. It builds packages from source
+recipes called **ebuilds**, using choices you write in `/etc/portage/`. The
+editor is `nano`: Ctrl+O saves, Ctrl+X quits.
+
+### 4.1 Get the package tree
+
+**Runs in: chroot**
+```sh
+emerge-webrsync
+emerge --sync
+```
+
+The "Gentoo repository" is a big tree of ebuilds in `/var/db/repos/gentoo`.
+`emerge-webrsync` downloads a signed snapshot of it, and `emerge --sync`
+brings it fully up to date. A warning that `/var/db/repos/gentoo` is missing
+on the first run is expected.
+
+You should see: the snapshot verified and unpacked, then the sync finishing
+with no errors. `ls /var/db/repos/gentoo` lists categories like
+`app-editors` and `sys-kernel`.
+
+### 4.2 Tell Portage how to build: make.conf
+
+**Runs in: chroot**
+```sh
+nano /etc/portage/make.conf
+```
+
+Keep the lines already there. Change or add these:
+
+```
+COMMON_FLAGS="-march=native -O2 -pipe"
+MAKEOPTS="-j12 -l14"
+VIDEO_CARDS="intel nvidia"
+ACCEPT_LICENSE="-* @FREE @BINARY-REDISTRIBUTABLE"
+USE="wayland X pipewire elogind networkmanager dbus -systemd"
+GRUB_PLATFORMS=""
+```
+
+- **`COMMON_FLAGS`:** compiler settings for C and C++. `-march=native`
+  builds for exactly your CPU (Arrow Lake). The catch is that the binaries
+  won't run on an older CPU, which is fine for a laptop.
+- **`MAKEOPTS`:** how many compile jobs run at once. You have 16 threads and
+  30G RAM. `-j12` leaves room, because some C++ builds (LLVM, which Mesa
+  needs) use about 2G per job. `-l14` holds back new jobs when the machine
+  is already busy. If a big build dies with "Killed" or
+  `internal compiler error`, that's the RAM running out: lower `-j` and
+  retry.
+- **`VIDEO_CARDS`:** which GPU drivers Mesa and friends build for.
+- **`ACCEPT_LICENSE`:** free software, plus firmware and microcode that
+  may be redistributed. NVIDIA's licence gets its own exception later, so
+  you see it happen.
+- **`USE`:** the heart of Gentoo. USE flags are switches that turn optional
+  features on or off for every package. These say: yes to Wayland, X (for
+  Xwayland and Steam), PipeWire audio, elogind, NetworkManager and D-Bus,
+  and no to systemd integration. Your profile already sets many flags. This
+  line only adds to it or overrides it.
+- **`GRUB_PLATFORMS`:** empty, so nothing pulls in a GRUB build for you.
+
+You should see: `grep -E 'MAKEOPTS|^USE' /etc/portage/make.conf` printing
+your two lines.
+
+### 4.3 Pick the profile
+
+**Runs in: chroot**
+```sh
+eselect profile list | grep 'amd64/23.0/desktop'
+eselect profile set default/linux/amd64/23.0/desktop
+eselect profile show
+```
+
+A **profile** is a preset of USE flags and defaults. `desktop` turns on what
+graphical systems usually want. Plain `23.0/desktop` is the OpenRC one. The
+`systemd` variants say so in their name. `eselect` is Gentoo's tool for
+picking between alternatives like this.
+
+You should see: `eselect profile show` printing
+`default/linux/amd64/23.0/desktop`.
+
+### 4.4 Take the giants prebuilt
+
+**Runs in: chroot**
+```sh
+emerge --ask --oneshot dev-lang/rust-bin
+```
+
+Compiling the Rust compiler takes an hour or more and teaches you nothing,
+and lots of packages need Rust to build. `rust-bin` is the official binary
+build. With it installed, Portage uses it to satisfy "needs Rust" instead of
+compiling `dev-lang/rust`. `--oneshot` means "don't add it to my world
+list", because it's only here as a dependency. Firefox gets the same
+treatment later (`www-client/firefox-bin`). Everything else compiles.
+
+You should see: `emerge` showing the one package and asking
+`Would you like to merge these packages?`. Answer `Yes`, and it finishes
+with no errors.
+
+### 4.5 Rebuild the world with your choices
+
+**Runs in: chroot**
+```sh
+emerge --ask --verbose --update --deep --newuse @world
+```
+
+`@world` is everything you've asked for, plus the system set.
+`--update --deep --newuse` means: update it all, including dependencies of
+dependencies, and rebuild anything whose USE flags just changed. Read the
+list before you say yes. `N` marks new packages, `U` updates, and `R`
+rebuilds. Flags in the brackets show what's on, and a `%` or `*` marks a
+flag that changed. Expect it to take one to three hours. You can use NixOS
+normally while it runs.
+
+You should see: the job counter count down, and the run ending in a
+`>>> Auto-cleaning packages...` message with no `ERROR`. If a package fails,
+the error points to a `build.log`. Read the last 30 lines and ask.
+
+### 4.6 Timezone, locale, hostname, clock
+
+**Runs in: chroot**
+```sh
+ln -sf ../usr/share/zoneinfo/Africa/Nairobi /etc/localtime
+nano /etc/locale.gen
+locale-gen
+eselect locale list
+eselect locale set en_US.utf8
+echo gentoo > /etc/hostname
+echo 'hostname="gentoo"' > /etc/conf.d/hostname
+grep '^clock' /etc/conf.d/hwclock
+env-update && source /etc/profile && export PS1="(chroot) ${PS1}"
+```
+
+- **Timezone:** check that `Africa/Nairobi` is yours. `ls /usr/share/zoneinfo/Africa`
+  lists the zones. `/etc/localtime` is a link to your zone's file.
+- **Locale:** in `locale.gen`, uncomment `en_US.UTF-8 UTF-8` (and any others
+  you want). `locale-gen` builds them, and `eselect locale` picks the
+  default.
+- **Hostname:** it goes in two files. NetworkManager on OpenRC only reads
+  `/etc/conf.d/hostname`.
+- **Clock:** both systems keep the hardware clock in UTC, so their times
+  agree.
+- **The last line:** reloads the environment so the new locale takes
+  effect.
+
+You should see: `clock="UTC"` from the `grep`, and a `(chroot)` prompt
+again after the last line.
+
+### 4.7 Write fstab
+
+**Runs in: chroot**
+```sh
+blkid -s UUID -o value /dev/nvme0n1p1
+nano /etc/fstab
+```
+
+`/etc/fstab` tells Gentoo what to mount at boot. `blkid` prints the ESP's
+UUID (something like `A1B2-C3D4`). Put it in the last line:
+
+```
+LABEL=gentoo     /          btrfs  subvol=@,compress=zstd,noatime        0 0
+LABEL=gentoo     /home      btrfs  subvol=@home,compress=zstd,noatime    0 0
+LABEL=gentoo     /var/tmp   btrfs  subvol=@var_tmp,noatime               0 0
+UUID=A1B2-C3D4   /efi       vfat   umask=0077,noatime                    0 2
+```
+
+The columns are: what to mount, where, the filesystem type, options, a
+legacy dump flag, and the fsck order. NixOS's partition is **not** listed.
+Gentoo has no business mounting it.
+
+You should see: `findmnt --verify --tab-file /etc/fstab` reporting no errors
+(warnings about the current mounts are fine inside the chroot).
+
+### 4.8 Firmware, microcode and tools
+
+**Runs in: chroot**
+```sh
+emerge --ask sys-kernel/linux-firmware sys-firmware/sof-firmware sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/dosfstools
+```
+
+- `linux-firmware` holds blobs the kernel loads into hardware, including
+  your Wi-Fi card (`iwlwifi`) and GPUs.
+- `sof-firmware` is for your Intel audio, which runs on a small DSP that
+  needs its own firmware.
+- `intel-microcode` fixes CPU bugs at boot.
+- `btrfs-progs` and `dosfstools` are the tools for Gentoo's own filesystems.
+
+You should see: all five merged with no errors.
+
+### 4.9 Set up the kernel install (boot entry plumbing)
+
+**Runs in: chroot**
+```sh
+mkdir -p /etc/portage/package.use
+printf '%s\n' 'sys-apps/systemd-utils boot kernel-install' 'sys-kernel/installkernel systemd systemd-boot dracut' > /etc/portage/package.use/installkernel
+echo 'root=LABEL=gentoo rootflags=subvol=@ rw quiet' > /etc/kernel/cmdline
+mkdir -p /etc/cmdline.d
+ln -s /etc/kernel/cmdline /etc/cmdline.d/00-installkernel.conf
+mkdir -p /etc/dracut.conf.d
+printf '%s\n' 'hostonly="yes"' 'add_dracutmodules+=" btrfs "' 'omit_drivers+=" nvidia nvidia_drm nvidia_modeset nvidia_uvm "' > /etc/dracut.conf.d/gentoo.conf
+sha256sum /efi/EFI/systemd/systemd-bootx64.efi | tee /root/sd-boot-before.sha256
+```
+
+Everything here happens before a kernel exists:
+
+- **`package.use`** sets USE flags for single packages. `installkernel` is
+  what runs after a kernel is built. These flags make it write a standard
+  systemd-boot entry and build an initramfs with dracut.
+- **`/etc/kernel/cmdline`** is the kernel command line in Gentoo's entry:
+  the root is the partition labelled `gentoo`, subvolume `@`. The
+  `cmdline.d` link is a second place installkernel reads it from, and the
+  handbook keeps the two linked.
+- **The dracut config:** dracut builds the **initramfs**, the tiny early
+  system that mounts the real root.
+  - `hostonly` includes only the drivers this machine needs, so it stays
+    small on the shared ESP.
+  - `btrfs` makes sure it can mount your root.
+  - NVIDIA stays out, because the desktop runs on the Intel GPU.
+- **The `sha256sum` line** records a fingerprint of NixOS's bootloader
+  binary. Nothing here should replace it. You compare in 4.10 to be sure.
+
+You should see: `cat /etc/kernel/cmdline` printing the line, and a hash
+saved in `/root/sd-boot-before.sha256`.
+
+### 4.10 Install the kernel
+
+**Runs in: chroot**
+```sh
+df -h /efi
+emerge --ask sys-kernel/gentoo-kernel-bin
+ls /efi/loader/entries/
+sha256sum -c /root/sd-boot-before.sha256
+```
+
+- **`df -h /efi` first:** the ESP is shared and only 1G. Gentoo's kernel
+  plus initramfs is roughly 60–100M, so you want at least 200M free. If
+  it's less, stop. Disabling the rescue entry (chapter 7) gives back about
+  390M.
+- **`gentoo-kernel-bin`** is Gentoo's prebuilt distribution kernel. You
+  start on it so the hardware is known to work. Your own kernel comes in
+  chapter 8. Installing it triggers installkernel, which runs dracut and
+  writes the entry.
+
+You should see:
+- `ls` listing a new `gentoo-<version>.conf` next to the `nixos-*.conf`
+  entries;
+- `cat /efi/loader/entries/gentoo-*.conf` showing your cmdline;
+- `sha256sum -c` printing `OK`.
+
+If it prints `FAILED`, Gentoo replaced the loader binary. That's harmless
+(it's the same systemd-boot, and it reads every entry), but tell me, and
+NixOS's next switch will reinstall its own.
+
+### 4.11 Users, sudo and services
+
+**Runs in: chroot**
+```sh
+passwd
+useradd -m -G wheel,audio,video,input -s /bin/bash Zaion
+passwd Zaion
+emerge --ask app-admin/sudo net-misc/networkmanager media-video/pipewire media-video/wireplumber
+EDITOR=nano visudo
+rc-update add elogind boot
+rc-update add dbus default
+rc-update add NetworkManager default
+```
+
+- **`passwd`** (no name) sets Gentoo's **root** password. Check the prompt
+  says `(chroot)`.
+- **`useradd`** makes your user.
+  - `-m` creates `/home/Zaion` (on the `@home` subvolume).
+  - `wheel` lets you use sudo.
+  - `audio`, `video` and `input` give access to the devices.
+  - This is a separate account from your NixOS one, even with the same name.
+- **`visudo`** edits sudo's rules safely: it refuses to save a broken file.
+  Uncomment the line `%wheel ALL=(ALL:ALL) ALL`.
+- **`rc-update add <service> <runlevel>`** is OpenRC's "enable at boot".
+  - A **runlevel** is a named set of services. `boot` comes up first and
+    `default` after it.
+  - `elogind` tracks logins and seats, which compositors need to get the
+    GPU and input.
+  - `dbus` is the message bus desktop programs talk over.
+  - `NetworkManager` brings up Wi-Fi.
+- **PipeWire** is installed now and gets switched on per-user once you've
+  booted (chapter 5).
+
+You should see: `rc-update show` listing `elogind` under `boot`, and `dbus`
+and `NetworkManager` under `default`.
+
+### 4.12 Leave the chroot
+
+**Runs in: chroot**
+```sh
+exit
+```
+
+**Runs in: NixOS host (root)**
+```sh
+umount -R /mnt/gentoo
+```
+
+You should see: the `(chroot)` prompt gone, and `umount` finishing quietly.
+Gentoo is installed. Next is booting it for real.

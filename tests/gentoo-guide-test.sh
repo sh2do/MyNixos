@@ -88,9 +88,26 @@ test_every_step_has_a_check() {
   if [ -n "$bad" ]; then echo "    steps without 'You should see:':"; echo "$bad" | sed 's/^/      /'; return 1; fi
 }
 
+test_guide_checks_esp_space_before_kernel() {
+  [ -f "$GUIDE" ]
+  local df kernel
+  df=$(commands | grep -n -m1 -E $'\tdf -h /efi' | cut -d: -f1)
+  kernel=$(commands | grep -n -m1 -E 'emerge .*gentoo-kernel-bin' | cut -d: -f1)
+  [ -n "$df" ] && [ -n "$kernel" ] && [ "$df" -lt "$kernel" ] \
+    || { echo "    'df -h /efi' must come before the first gentoo-kernel-bin emerge"; return 1; }
+}
+
+test_chroot_only_commands_are_in_chroot() {
+  [ -f "$GUIDE" ]
+  local bad
+  bad=$(blocks | grep -E $'\t.*(^|[[:space:];|&])(emerge|emerge-webrsync|passwd|useradd|rc-update|eselect)( |$)' \
+    | grep -vE '^\*\*Runs in: (chroot|Gentoo \(root\))\*\*'$'\t' || true)
+  if [ -n "$bad" ]; then echo "    Gentoo-only commands outside chroot/Gentoo (root):"; echo "$bad" | cut -c1-160 | sed 's/^/      /'; return 1; fi
+}
+
 for t in test_every_command_block_is_labelled test_destructive_commands_only_touch_p2_or_p3 \
   test_shrink_order_is_safe test_guide_never_installs_bootloader test_destructive_steps_show_lsblk_first \
-  test_every_step_has_a_check; do
+  test_every_step_has_a_check test_guide_checks_esp_space_before_kernel test_chroot_only_commands_are_in_chroot; do
   run_test "$t"
 done
 finish
