@@ -46,6 +46,18 @@ window-rule {
     draw-border-with-background false
 }
 
+// Games: fully opaque and square. The 0.95 opacity above otherwise lets the
+// wallpaper bleed through the game image (a faint grain/texture over dark
+// scenes) and stops niri from scanning the game out directly.
+// Steam/Proton games get app-id steam_app_<id>; gamescope windows "gamescope".
+window-rule {
+    match app-id=r#"^steam_app_"#
+    match app-id=r#"^gamescope$"#
+    opacity 1.0
+    geometry-corner-radius 0
+    clip-to-geometry false
+}
+
 // The terminal opens floating at a comfortable size instead of tiling.
 window-rule {
     match app-id="^foot$"
