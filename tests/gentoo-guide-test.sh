@@ -100,14 +100,39 @@ test_guide_checks_esp_space_before_kernel() {
 test_chroot_only_commands_are_in_chroot() {
   [ -f "$GUIDE" ]
   local bad
-  bad=$(blocks | grep -E $'\t.*(^|[[:space:];|&])(emerge|emerge-webrsync|passwd|useradd|rc-update|eselect)( |$)' \
+  # rc-update --user (per-user services) is meant to run as you.
+  bad=$(blocks | sed 's/rc-update --user//g' | grep -E $'\t.*(^|[[:space:];|&])(emerge|emerge-webrsync|passwd|useradd|rc-update|eselect)( |$)' \
     | grep -vE '^\*\*Runs in: (chroot|Gentoo \(root\))\*\*'$'\t' || true)
   if [ -n "$bad" ]; then echo "    Gentoo-only commands outside chroot/Gentoo (root):"; echo "$bad" | cut -c1-160 | sed 's/^/      /'; return 1; fi
 }
 
+test_rescue_is_removed_at_the_end() {
+  [ -f "$GUIDE" ]
+  local ch
+  ch=$(awk '/^## [0-9]+\./ { ch = $2 + 0 } /rice\.rescue\.enable = false;/ { print ch; exit }' "$GUIDE")
+  [ -n "$ch" ] && [ "$ch" -gt 5 ] || { echo "    'rice.rescue.enable = false;' must come after the first-boot chapter (5)"; return 1; }
+}
+
+test_nvidia_uses_open_modules() {
+  [ -f "$GUIDE" ]
+  commands | grep -qE 'x11-drivers/nvidia-drivers[^/]* kernel-open' \
+    || { echo "    no 'x11-drivers/nvidia-drivers kernel-open' in package.use"; return 1; }
+}
+
+test_entry_survives_switch_is_checked() {
+  [ -f "$GUIDE" ]
+  local ch5 switch check
+  ch5=$(commands | awk -F'\t' '$1 == 5 { print NR "\t" $2 }')
+  switch=$(grep -m1 -E $'\tnh os switch' <<<"$ch5" | cut -f1)
+  check=$(grep -E 'loader/entries|bootctl list' <<<"$ch5" | grep gentoo | tail -1 | cut -f1)
+  [ -n "$switch" ] && [ -n "$check" ] && [ "$switch" -lt "$check" ] \
+    || { echo "    chapter 5 must run nh os switch, then check the gentoo entry is still there"; return 1; }
+}
+
 for t in test_every_command_block_is_labelled test_destructive_commands_only_touch_p2_or_p3 \
   test_shrink_order_is_safe test_guide_never_installs_bootloader test_destructive_steps_show_lsblk_first \
-  test_every_step_has_a_check test_guide_checks_esp_space_before_kernel test_chroot_only_commands_are_in_chroot; do
+  test_every_step_has_a_check test_guide_checks_esp_space_before_kernel test_chroot_only_commands_are_in_chroot \
+  test_rescue_is_removed_at_the_end test_nvidia_uses_open_modules test_entry_survives_switch_is_checked; do
   run_test "$t"
 done
 finish

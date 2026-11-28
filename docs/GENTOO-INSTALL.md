@@ -538,7 +538,24 @@ picking between alternatives like this.
 You should see: `eselect profile show` printing
 `default/linux/amd64/23.0/desktop`.
 
-### 4.4 Take the giants prebuilt
+### 4.4 Tell Portage what your CPU can do
+
+**Runs in: chroot**
+```sh
+emerge --ask --oneshot app-portage/cpuid2cpuflags
+mkdir -p /etc/portage/package.use
+echo "*/* $(cpuid2cpuflags)" > /etc/portage/package.use/00cpu-flags
+cat /etc/portage/package.use/00cpu-flags
+```
+
+Some packages have hand-written fast paths for CPU features like AVX2 or
+AES. `cpuid2cpuflags` asks your CPU which features it has. The `*/*` line
+sets them as `CPU_FLAGS_X86` for every package. This has to happen before
+the big rebuild in 4.6, so nothing gets built twice.
+
+You should see: a line starting `*/* CPU_FLAGS_X86: aes avx avx2 …`.
+
+### 4.5 Take the giants prebuilt
 
 **Runs in: chroot**
 ```sh
@@ -556,7 +573,7 @@ You should see: `emerge` showing the one package and asking
 `Would you like to merge these packages?`. Answer `Yes`, and it finishes
 with no errors.
 
-### 4.5 Rebuild the world with your choices
+### 4.6 Rebuild the world with your choices
 
 **Runs in: chroot**
 ```sh
@@ -575,7 +592,7 @@ You should see: the job counter count down, and the run ending in a
 `>>> Auto-cleaning packages...` message with no `ERROR`. If a package fails,
 the error points to a `build.log`. Read the last 30 lines and ask.
 
-### 4.6 Timezone, locale, hostname, clock
+### 4.7 Timezone, locale, hostname, clock
 
 **Runs in: chroot**
 ```sh
@@ -605,7 +622,7 @@ env-update && source /etc/profile && export PS1="(chroot) ${PS1}"
 You should see: `clock="UTC"` from the `grep`, and a `(chroot)` prompt
 again after the last line.
 
-### 4.7 Write fstab
+### 4.8 Write fstab
 
 **Runs in: chroot**
 ```sh
@@ -630,7 +647,7 @@ Gentoo has no business mounting it.
 You should see: `findmnt --verify --tab-file /etc/fstab` reporting no errors
 (warnings about the current mounts are fine inside the chroot).
 
-### 4.8 Firmware, microcode and tools
+### 4.9 Firmware, microcode and tools
 
 **Runs in: chroot**
 ```sh
@@ -646,7 +663,7 @@ emerge --ask sys-kernel/linux-firmware sys-firmware/sof-firmware sys-firmware/in
 
 You should see: all five merged with no errors.
 
-### 4.9 Set up the kernel install (boot entry plumbing)
+### 4.10 Set up the kernel install (boot entry plumbing)
 
 **Runs in: chroot**
 ```sh
@@ -676,12 +693,12 @@ Everything here happens before a kernel exists:
   - `btrfs` makes sure it can mount your root.
   - NVIDIA stays out, because the desktop runs on the Intel GPU.
 - **The `sha256sum` line** records a fingerprint of NixOS's bootloader
-  binary. Nothing here should replace it. You compare in 4.10 to be sure.
+  binary. Nothing here should replace it. You compare in 4.11 to be sure.
 
 You should see: `cat /etc/kernel/cmdline` printing the line, and a hash
 saved in `/root/sd-boot-before.sha256`.
 
-### 4.10 Install the kernel
+### 4.11 Install the kernel
 
 **Runs in: chroot**
 ```sh
@@ -710,7 +727,7 @@ If it prints `FAILED`, Gentoo replaced the loader binary. That's harmless
 (it's the same systemd-boot, and it reads every entry), but tell me, and
 NixOS's next switch will reinstall its own.
 
-### 4.11 Users, sudo and services
+### 4.12 Users, sudo and services
 
 **Runs in: chroot**
 ```sh
@@ -746,7 +763,7 @@ rc-update add NetworkManager default
 You should see: `rc-update show` listing `elogind` under `boot`, and `dbus`
 and `NetworkManager` under `default`.
 
-### 4.12 Leave the chroot
+### 4.13 Leave the chroot
 
 **Runs in: chroot**
 ```sh
@@ -760,3 +777,346 @@ umount -R /mnt/gentoo
 
 You should see: the `(chroot)` prompt gone, and `umount` finishing quietly.
 Gentoo is installed. Next is booting it for real.
+
+## 5. First boot
+
+From here on, commands labelled **Gentoo (root)** need root: either run
+`sudo -i` first, or log in as root on another TTY (Ctrl+Alt+F2).
+
+### 5.1 Boot Gentoo
+
+Reboot. The systemd-boot menu now has a **Gentoo** entry next to the NixOS
+ones. Pick it. You'll see OpenRC start each service with a green `[ ok ]`,
+then a text login prompt. Log in as `Zaion`.
+
+**Runs in: Gentoo (you)**
+```sh
+hostname
+rc-status
+```
+
+`rc-status` shows the services in the current runlevel and whether each
+one started.
+
+You should see: `gentoo`, then `elogind`, `dbus` and `NetworkManager` all
+`[ started ]`.
+
+**If it doesn't boot:**
+- If it stops at a `dracut:/#` emergency shell, the initramfs couldn't find
+  the root. Type `reboot`, pick NixOS, and recheck `/etc/kernel/cmdline`
+  and fstab through the chroot (3.9).
+- To see what's happening, press `e` on the Gentoo entry in the boot menu
+  and delete `quiet` for that one boot.
+- NixOS is untouched either way.
+
+### 5.2 Wi-Fi
+
+**Runs in: Gentoo (root)**
+```sh
+nmtui
+```
+
+`nmtui` is NetworkManager's text UI. Choose "Activate a connection", pick
+your network, and type the password. NetworkManager remembers it.
+
+**Runs in: Gentoo (you)**
+```sh
+ping -c 3 gentoo.org
+```
+
+You should see: three replies and `0% packet loss`.
+
+### 5.3 Sound
+
+**Runs in: Gentoo (you)**
+```sh
+rc-update --user add pipewire default
+rc-update --user add pipewire-pulse default
+rc-update --user add wireplumber default
+```
+
+These are OpenRC **user services**: they run as you, start when you log in,
+and stop when you log out. `pipewire` is the audio server, `pipewire-pulse`
+lets apps that only speak PulseAudio use it, and `wireplumber` decides what
+plays where. Log out (`exit`) and back in, then:
+
+**Runs in: Gentoo (you)**
+```sh
+wpctl status
+```
+
+You should see: under `Audio` → `Sinks`, your laptop speakers marked with
+`*`. If `wpctl` can't connect, user services aren't running on your OpenRC
+version. Instead, add `gentoo-pipewire-launcher &` to each compositor's
+autostart in the rice project, and run it by hand for now.
+
+### 5.4 Make sure NixOS keeps Gentoo's entry
+
+Reboot into NixOS. A NixOS switch rewrites the boot entries it owns, so
+check it leaves Gentoo's alone.
+
+**Runs in: NixOS host (you)**
+```sh
+nh os switch
+ls /boot/loader/entries/ | grep gentoo
+```
+
+NixOS's boot builder only deletes entries whose names start with `nixos`,
+so this should hold every time. This checks it on your machine.
+
+You should see: the `gentoo-<version>.conf` file still listed.
+
+## 6. Graphics and the two compositors
+
+### 6.1 NVIDIA driver
+
+**Runs in: Gentoo (root)**
+```sh
+echo 'x11-drivers/nvidia-drivers kernel-open' > /etc/portage/package.use/nvidia
+mkdir -p /etc/portage/package.license
+echo 'x11-drivers/nvidia-drivers NVIDIA-2025' > /etc/portage/package.license/nvidia
+emerge --ask x11-drivers/nvidia-drivers
+```
+
+- **`kernel-open`:** your RTX 5070 is a Blackwell GPU, and Blackwell only
+  works with NVIDIA's open kernel module. (Newer driver versions force it
+  on anyway. The flag makes your choice visible.)
+- **The licence file:** this is the exception promised in 4.2. NVIDIA's
+  licence isn't one of the groups you accept globally, so you accept it for
+  this one package.
+- **Where it runs:** the module builds against the kernel you're running.
+  The desktop stays on the Intel GPU; NVIDIA is for games, and the rice
+  project sets up offload.
+
+You should see: the driver merged, and after a reboot, `nvidia-smi` printing
+the RTX 5070.
+
+### 6.2 Add the GURU overlay
+
+**Runs in: Gentoo (root)**
+```sh
+emerge --ask app-eselect/eselect-repository dev-vcs/git
+eselect repository enable guru
+emaint sync -r guru
+```
+
+An **overlay** is an extra ebuild repository on top of the main one.
+**GURU** is Gentoo's official community overlay: anyone can contribute, and
+reviews are lighter than in the main tree. mangowm lives there. Its
+`scenefx` library (blur, rounded corners and shadows for wlroots) lives
+there too.
+
+You should see: the sync finish, and `ls /var/db/repos/guru/gui-wm` listing
+`mangowm`.
+
+### 6.3 Allow testing versions, only for mangowm
+
+**Runs in: Gentoo (root)**
+```sh
+mkdir -p /etc/portage/package.accept_keywords
+printf '%s\n' 'gui-wm/mangowm ~amd64' 'gui-libs/scenefx ~amd64' > /etc/portage/package.accept_keywords/mangowm
+emerge --pretend --verbose gui-wm/mangowm x11-wm/qtile
+```
+
+Every ebuild has **keywords**:
+- `amd64` means stable on your architecture;
+- `~amd64` means "testing" (it works for the maintainer, but hasn't been
+  through Gentoo's stability checks).
+
+mangowm and scenefx only have testing versions. These two lines accept
+testing for exactly those two packages. Everything else stays stable.
+`--pretend` shows what would be installed without doing it. Read the list:
+
+- mangowm pulls in `gui-libs/wlroots` **0.20**, and qtile pulls in **0.19**.
+  wlroots is **slotted** (shown as `:0.19` and `:0.20`), so both versions
+  install side by side.
+- The two packages are called `gui-wm/mangowm` and upstream `mangowm/mango`.
+  An older name, `mangowc`, is gone.
+
+You should see: a plan with no red `masked` or `blocked` lines. If Portage
+asks you to change keywords or USE for something else, stop and ask rather
+than accepting its suggestion blindly.
+
+### 6.4 Install them
+
+**Runs in: Gentoo (root)**
+```sh
+emerge --ask x11-wm/qtile gui-wm/mangowm gui-apps/foot
+```
+
+qtile is a tiling window manager written and configured in Python. With
+the `wayland` USE flag (global, from 4.2) it also runs as a Wayland
+compositor. mangowm is a dwl-based compositor (dwl is a small wlroots
+compositor in C) with scenefx effects. foot is a light Wayland terminal,
+which both will need.
+
+You should see: all three merged, and `which qtile mango foot` printing
+three paths.
+
+### 6.5 Make sure they use the Intel GPU
+
+**Runs in: Gentoo (you)**
+```sh
+ls -l /dev/dri/by-path/
+```
+
+Both compositors are built on wlroots, which uses the GPU the firmware
+booted on. On a laptop that's normally the Intel one (PCI address
+`00:02.0`). The listing shows which `cardN` belongs to which address.
+
+You should see: `pci-0000:00:02.0-card -> ../card1` (or `card0`). Note that
+number. If a compositor ever comes up on NVIDIA, start it with
+`WLR_DRM_DEVICES=/dev/dri/cardN` in front, using the Intel number. (You
+can't give it the `by-path` name, because the colons in it break the
+variable.)
+
+### 6.6 Start qtile
+
+**Runs in: Gentoo (you)**
+```sh
+qtile start -b wayland
+```
+
+`-b wayland` picks the Wayland backend. Without a config, qtile uses its
+built-in default. The modifier is the Super (Windows) key:
+
+- **Super+Enter** opens a terminal (it finds foot).
+- **Super+R** opens a run prompt in the bar.
+- **Super+W** closes a window.
+- **Super+Tab** cycles layouts.
+- **Super+Ctrl+Q** quits back to the TTY.
+
+You should see: a black desktop with qtile's bar at the bottom, and a foot
+window on Super+Enter. Quit with Super+Ctrl+Q.
+
+### 6.7 Start mangowm
+
+**Runs in: Gentoo (you)**
+```sh
+mango -h
+ls /etc/mango /usr/share/mango 2>/dev/null
+mango
+```
+
+mangowm's docs don't list its default keys, so look before you leap:
+
+- `mango -h` shows its options.
+- The `ls` finds the example config it ships. Open it with `less` and look
+  for the lines with `spawn` (launching a terminal) and `quit`.
+
+If you get stuck inside it, press **Ctrl+Alt+F2**, log in, and run
+`pkill mango`. That takes you back to the first TTY.
+
+You should see: mangowm start with an empty desktop, a terminal open with
+the bind you found, and a clean quit back to the TTY.
+
+Both compositors run with stock settings. The install is done, and making
+them yours is the rice project.
+
+## 7. Give the ESP its space back
+
+The rescue entry was only for the shrink. Turn it off in NixOS.
+
+### 7.1 Disable the rescue entry
+
+In `/etc/nixos/configuration.nix`, next to the other `boot.loader` lines,
+add:
+
+```
+rice.rescue.enable = false; # rescue entry was for the Gentoo shrink
+```
+
+**Runs in: NixOS host (you)**
+```sh
+nh os switch
+ls /boot/rescue
+df -h /boot
+```
+
+NixOS remembers which extra files it put on the ESP, and removes them once
+they're no longer in the config.
+
+You should see: `ls: cannot access '/boot/rescue'`, and about 390M more free
+on `/boot` than before. To get the rescue entry back later (say, to resize
+again), set it to `true` and switch.
+
+## 8. Later: build your own kernel
+
+Do this once Gentoo has been your playground for a while. It's the classic
+Gentoo lesson: you choose exactly what's in the kernel. The prebuilt kernel
+stays as the fallback the whole time.
+
+### 8.1 Get the sources
+
+**Runs in: Gentoo (root)**
+```sh
+emerge --ask sys-kernel/gentoo-sources
+eselect kernel list
+eselect kernel set 1
+ls -l /usr/src/linux
+```
+
+`gentoo-sources` is the kernel source with Gentoo's patches. `eselect
+kernel` points the `/usr/src/linux` symlink at the version you'll build.
+
+You should see: `/usr/src/linux -> linux-<version>-gentoo`.
+
+### 8.2 Start from what your machine uses
+
+First use everything once on the bin kernel: Wi-Fi, sound, both
+compositors, a USB stick, the webcam. Each one loads its driver module.
+Then:
+
+**Runs in: Gentoo (root)**
+```sh
+cd /usr/src/linux
+make localmodconfig
+make menuconfig
+```
+
+`localmodconfig` takes the running kernel's config and switches off every
+module that isn't currently loaded. A 6,000-module distribution kernel
+becomes a kernel for **this** laptop. `menuconfig` is the menu where you
+can look around and change things. Search with `/`, for example for
+`BTRFS_FS` and `NVME`, and check that both are enabled.
+
+You should see: `localmodconfig` finish (answer Enter to any questions to
+keep defaults), and the blue menuconfig screen. Save on exit.
+
+### 8.3 Build and install it
+
+**Runs in: Gentoo (root)**
+```sh
+df -h /efi
+make -j12
+make modules_install
+make install
+emerge --ask @module-rebuild
+ls /efi/loader/entries/
+```
+
+- `make install` calls the same installkernel as the bin kernel did, so you
+  get a second Gentoo entry. The ESP check is there again because there are
+  now two Gentoo kernels on it. That's the limit: keep at most two.
+- `@module-rebuild` rebuilds out-of-tree modules (the NVIDIA driver) for
+  the new kernel.
+
+You should see: two `gentoo-*.conf` entries, the bin one and yours.
+
+### 8.4 The fallback rule
+
+Boot your kernel from the menu. Keep `gentoo-kernel-bin` installed until
+yours has booted **twice** with everything working. Every time you build a
+new version of your own kernel, remove the oldest one of yours, so the ESP
+only ever holds the bin kernel and one of yours.
+
+**Runs in: Gentoo (root)**
+```sh
+uname -r
+kernel-install remove <old-version>
+```
+
+`uname -r` shows which kernel is running. `kernel-install remove` deletes
+an old version's files and boot entry from the ESP.
+
+You should see: the old entry gone from `ls /efi/loader/entries/`.
