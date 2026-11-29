@@ -41,6 +41,7 @@ keys = [
     Key([mod], "d", lazy.spawn("firefox"), desc="Browser"),
     Key([mod], "n", tui("nvim"), desc="Neovim"),
     Key([mod], "b", tui("btop"), desc="btop"),
+    Key([mod], "m", tui("kew"), desc="Music (kew)"),
     Key([mod, "shift"], "n", tui("nmtui"), desc="Wi-Fi (nmtui)"),
     Key([mod], "a", tui("pulsemixer"), desc="Audio mixer"),
     Key([mod, "mod1"], "l", lazy.spawn("swaylock -f -c 000000"), desc="Lock"),
@@ -195,6 +196,11 @@ def bar_widgets():
         widget.Prompt(),
         widget.WindowName(max_chars=80),
         widget.Chord(),
+        # Now playing from any MPRIS player (kew, Spotify, Firefox); empty when stopped.
+        # Click play/pause, scroll next/previous.
+        widget.Mpris2(objname=None, format="{xesam:title} · {xesam:artist}", playing_text="{track}",
+                      paused_text="paused · {track}", stopped_text="", no_metadata_text="",
+                      scroll=False, max_chars=48, foreground=colors["fg_dim"]),
         # Empty (zero width) unless Portage is building; carries its own separator.
         forge.Emerge(label_color=colors["brass"], value_color=value,
                      suffix=" " + forge.span("·", colors["outline"])),
