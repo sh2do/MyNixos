@@ -132,7 +132,12 @@ from our own palette engine. Their tools are MIT and built for mango:
   to the new rofi theme.
 - Lock: a Quickshell lock in the identity's style; swaylock stays as the
   fallback.
-- tuigreet colours from the palette (`--theme`), and the fastfetch logo.
+- Login (done early, 2026-11-29): greetd runs `forge-greeter`, which starts
+  gtkgreet on a locked-down mango session (no binds that start programs),
+  flat Forge card over the prism wallpaper. tuigreet is the fallback if
+  mango can't start. The greeter can't read `~/.cache/forge`, so its
+  colours are static.
+- The fastfetch logo.
 - Done when: one wallpaper change recolours every piece.
 
 ### Phase 5 — Later
@@ -154,5 +159,3 @@ from our own palette engine. Their tools are MIT and built for mango:
 ## Open questions
 
 - Should qtile and mango share the wallpaper, or each have its own rotation?
-- Keep tuigreet, or build a themed greeter (a Quickshell greeter under
-  greetd) once the lock exists?
