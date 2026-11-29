@@ -170,8 +170,8 @@ One Quickshell config, `~/.config/quickshell/forge`, started in both sessions
   fallback.
 - Login (done early, 2026-11-29): greetd runs `forge-greeter`, which starts
   gtkgreet on a locked-down mango session (no binds that start programs),
-  a muted card in the design language over a calm wallpaper. tuigreet is the fallback if
-  mango can't start. The greeter can't read `~/.cache/forge`, so its
+  a muted card in the design language over a calm wallpaper. tuigreet is
+  the fallback if mango can't start. The greeter can't read `~/.cache/forge`, so its
   colours are static.
 - The fastfetch logo.
 - Done when: one wallpaper change recolours every piece.
