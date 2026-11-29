@@ -71,6 +71,8 @@ install_system() {
     user=${SUDO_USER:-${FORGE_USER:-}}
     home=$( [ -n "$user" ] && getent passwd "$user" | cut -d: -f6 )
     if [ -n "$home" ]; then
+        # qtile's emerge widget reads /var/log/emerge.log (root:portage 0660).
+        id -nG "$user" | grep -qw portage || { gpasswd -a "$user" portage >/dev/null && echo "added $user to portage"; }
         wall=$home/.local/share/wallpapers/forge/rotation/wallhaven-1pd22w.png
         if [ -f "$wall" ]; then
             install -D -m 644 "$wall" /usr/share/backgrounds/forge/greeter.png
