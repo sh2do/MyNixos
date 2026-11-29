@@ -14,8 +14,11 @@ app-shells/starship
 app-shells/zoxide
 dev-util/github-cli
 dev-vcs/lazygit
+gnome-base/librsvg
+gui-apps/awww
 gui-apps/foot
 gui-apps/grim
+gui-apps/gtkgreet
 gui-apps/mako
 gui-apps/slurp
 gui-apps/swaybg
@@ -49,6 +52,7 @@ sys-kernel/gentoo-kernel-bin
 sys-kernel/linux-firmware
 sys-process/btop
 x11-drivers/nvidia-drivers
+x11-misc/matugen
 x11-misc/rofi
 x11-misc/xdg-utils
 x11-terms/kitty

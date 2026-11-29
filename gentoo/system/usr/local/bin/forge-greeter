@@ -1,0 +1,23 @@
+#!/bin/sh
+# greetd's greeter: gtkgreet (Forge look) on a minimal mango session.
+# If the graphical greeter can't come up (mango dies within a few seconds),
+# fall back to the tuigreet text login so you're never locked out.
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=mango
+export GTK_THEME=Adwaita:dark
+# Same GPU rule as the desktop sessions: draw on the Intel iGPU.
+intel=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-card 2>/dev/null)
+[ -n "$intel" ] && [ -e "$intel" ] && export WLR_DRM_DEVICES="$intel"
+
+log=/var/lib/greetd/forge-greeter.log
+[ -f "$log" ] && mv -f "$log" "$log.old"
+start=$(date +%s)
+mango -c /etc/greetd/mango-greeter.conf >"$log" 2>&1
+status=$?
+if [ "$status" -ne 0 ] && [ $(( $(date +%s) - start )) -lt 5 ]; then
+  echo "forge-greeter: mango exited with $status after <5 s, using tuigreet" >>"$log"
+  exec tuigreet --time --remember --remember-user-session --asterisks \
+    --sessions /usr/local/share/wayland-sessions \
+    --cmd "/usr/local/bin/wayland-session qtile" \
+    --power-shutdown "loginctl poweroff" --power-reboot "loginctl reboot"
+fi

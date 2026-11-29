@@ -1,0 +1,35 @@
+/* gtkgreet, Forge: flat card on the prism wallpaper, square corners, bitmap font.
+   Static colours (the greeter runs before login, so ~/.cache/forge isn't readable). */
+window {
+  background-image: url("file:///usr/share/backgrounds/forge/greeter.png");
+  background-size: cover;
+  background-position: center;
+  background-color: #141210;
+  font-family: "MxPlus IBM VGA 8x16 MidTilde", "JetBrains Mono", monospace;
+  font-size: 16px;
+  color: #e8dccb;
+}
+box#body {
+  background-color: rgba(20, 18, 16, 0.94);
+  border: 2px solid #3a3530;
+  border-left: 4px solid #e8742a;
+  border-radius: 0;
+  padding: 32px 40px;
+}
+#clock {
+  font-size: 48px;
+  color: #e8742a;
+  margin-bottom: 12px;
+}
+label { color: #a89c8c; }
+entry, combobox button, button {
+  background: #1d1a17;
+  color: #e8dccb;
+  border: 1px solid #3a3530;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 6px 10px;
+}
+entry:focus { border-color: #c9a227; }
+button:hover, combobox button:hover { border-color: #e8742a; color: #e8742a; }
+button.suggested-action, button:focus { border-color: #e8742a; }

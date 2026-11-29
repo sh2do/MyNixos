@@ -1,0 +1,2 @@
+# Graphical login: gtkgreet under a minimal mango session (greetd). Testing-only in the tree.
+gui-apps/gtkgreet ~amd64

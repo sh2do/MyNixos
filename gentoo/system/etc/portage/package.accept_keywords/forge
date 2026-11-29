@@ -1,0 +1,4 @@
+# Forge rice, phase 1 (palette engine): docs/superpowers/specs/2026-11-29-gentoo-rice-design.md
+x11-misc/matugen ~amd64
+# GURU ships awww without keywords; accept only this version.
+=gui-apps/awww-0.12.1-r2 **

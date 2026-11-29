@@ -3,5 +3,6 @@
 vt = 7
 
 [default_session]
-command = "tuigreet --time --remember --remember-user-session --asterisks --sessions /usr/local/share/wayland-sessions --cmd \"/usr/local/bin/wayland-session qtile\" --power-shutdown \"loginctl poweroff\" --power-reboot \"loginctl reboot\""
+# gtkgreet on a minimal mango session; falls back to tuigreet if that fails.
+command = "/usr/local/bin/forge-greeter"
 user = "greetd"
