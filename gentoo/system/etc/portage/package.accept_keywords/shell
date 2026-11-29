@@ -1,0 +1,7 @@
+# Shell tools matching the NixOS setup (sh2do/MyNixos configuration.nix).
+app-shells/zoxide ~amd64
+app-shells/direnv ~amd64
+# GURU ships these without keywords; accept only these versions.
+=dev-vcs/lazygit-0.66.3 **
+=app-misc/yazi-26.9.1 **
+dev-libs/jemalloc ~amd64  # for yazi

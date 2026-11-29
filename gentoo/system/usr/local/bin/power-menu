@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lock / logout / suspend / reboot / poweroff via rofi. Works in qtile and mango.
+c=$(printf 'lock\nlogout\nsuspend\nreboot\npoweroff\n' | rofi -dmenu -i -p power) || exit 0
+case "$c" in
+  lock) exec swaylock -f -c 000000 ;;
+  logout) case "$XDG_CURRENT_DESKTOP" in
+            qtile) qtile cmd-obj -o cmd -f shutdown ;;
+            *) pkill -x -u "$(id -u)" mango ;;
+          esac ;;
+  suspend) loginctl lock-session; exec loginctl suspend ;;
+  reboot) exec loginctl reboot ;;
+  poweroff) exec loginctl poweroff ;;
+esac

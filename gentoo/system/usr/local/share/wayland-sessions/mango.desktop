@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Mango
+Comment=mangowm (dwl-based Wayland compositor)
+Exec=/usr/local/bin/wayland-session mango
+Type=Application
+DesktopNames=mango

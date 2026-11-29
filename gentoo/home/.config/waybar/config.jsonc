@@ -1,0 +1,57 @@
+// Waybar 0.15.0 config for mangowm 0.19.0.
+// mango 0.19.0 dropped dwl-ipc, so "dwl/tags" does not work; tags are exported
+// via ext-workspace-v1 ("ext/workspaces"). Waybar 0.15.0 has no mango/* modules,
+// so the window title comes from `mmsg watch focusing-client` (scripts/mango-window.py).
+{
+  "layer": "top",
+  "position": "top",
+  "height": 28,
+  "spacing": 6,
+
+  "modules-left": ["ext/workspaces"],
+  "modules-center": ["custom/window"],
+  "modules-right": ["pulseaudio", "battery", "clock"],
+
+  "ext/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "sort-by-name": true,
+    "ignore-hidden": true
+  },
+
+  "custom/window": {
+    "exec": "python3 -u ~/.config/waybar/scripts/mango-window.py",
+    "restart-interval": 5,
+    "escape": true,
+    "max-length": 80,
+    "tooltip": false
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟 muted",
+    "format-bluetooth": "󰂯 {volume}%",
+    "format-icons": {
+      "headphone": "󰋋",
+      "default": ["󰕿", "󰖀", "󰕾"]
+    },
+    "scroll-step": 5,
+    "on-click": "kitty -e pulsemixer",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+
+  "battery": {
+    "states": { "warning": 25, "critical": 10 },
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰚥 {capacity}%",
+    "format-full": "󰁹 {capacity}%",
+    "format-icons": ["󰂎", "󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+    "tooltip-format": "{timeTo}"
+  },
+
+  "clock": {
+    "format": "󰥔 {:%a %d %b  %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  }
+}

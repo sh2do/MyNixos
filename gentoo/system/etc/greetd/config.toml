@@ -1,0 +1,7 @@
+[terminal]
+# VT for the greeter. agetty runs on tty1-6 via /etc/inittab, so 7 is free.
+vt = 7
+
+[default_session]
+command = "tuigreet --time --remember --remember-user-session --asterisks --sessions /usr/local/share/wayland-sessions --cmd \"/usr/local/bin/wayland-session qtile\" --power-shutdown \"loginctl poweroff\" --power-reboot \"loginctl reboot\""
+user = "greetd"

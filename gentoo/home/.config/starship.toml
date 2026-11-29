@@ -1,0 +1,48 @@
+# Copied from NixOS (rice-wall/matugen output, wallpaper colours) until rice-wall runs on Gentoo.
+add_newline = true
+format = """
+$directory$git_branch$git_status$nix_shell$python$rust$nodejs$cmd_duration
+$character"""
+
+[directory]
+style = "bold #ffb3b3"
+truncation_length = 3
+truncate_to_repo = true
+read_only = " 󰌾"
+
+[git_branch]
+format = "on [$symbol$branch]($style) "
+symbol = " "
+style = "#e7c353"
+
+[git_status]
+format = '([\[$all_status$ahead_behind\]]($style) )'
+style = "#ffb4ab"
+
+[nix_shell]
+format = 'via [❄ $state( \($name\))]($style) '
+style = "#f2b8b8"
+
+[python]
+format = "via [$symbol$version]($style) "
+symbol = " "
+style = "#f2b8b8"
+
+[rust]
+format = "via [$symbol$version]($style) "
+symbol = "󱘗 "
+style = "#f2b8b8"
+
+[nodejs]
+format = "via [$symbol$version]($style) "
+symbol = " "
+style = "#f2b8b8"
+
+[cmd_duration]
+format = "took [$duration]($style) "
+style = "#a28b8b"
+
+[character]
+success_symbol = "[❯](#ffb3b3)"
+error_symbol = "[❯](#ffb4ab)"
+vimcmd_symbol = "[❮](#e7c353)"

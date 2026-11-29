@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Qtile
+Comment=Qtile on Wayland
+Exec=/usr/local/bin/wayland-session qtile
+Type=Application
+DesktopNames=qtile
