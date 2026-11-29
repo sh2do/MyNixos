@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run a program on the NVIDIA GPU (PRIME render offload): offload steam, offload glxgears ...
+export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+exec "$@"

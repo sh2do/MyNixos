@@ -1,5 +1,8 @@
 # Wallpapers and colours. rice-wall shows a wallpaper with awww and runs
 # matugen, which rewrites every themed file listed in matugen.toml.
+# The awww daemon, the restore and the rotation belong to the niri session
+# only, so they hang off niri.service rather than graphical-session.target
+# (which Umbriel starts too).
 { config, lib, pkgs, ... }:
 
 let
@@ -27,6 +30,11 @@ let
     "9ogj2d.jpg" = "sha256-s8y9xMK1BJpCumaQOyJctgo0uD423rtEadVYBzPopMA="; # swamp settlement
     "w5x266.jpg" = "sha256-+p1d5OPx1jOSBb7hss683zDJSKEIR1Cyzj/Mvn6oTRI="; # overgrown city
     "zpp6mw.jpg" = "sha256-Sy6ghUsDPQbFjVsMnA2E2C3G9n6KJGMpBgieQoL5tEQ="; # ruined city
+    "m39z39.jpg" = "sha256-r0rU4Wcbx/v7hGD0ncDch2R2MVLO2WyEYyWI22rHmcg="; # purple rain
+    "v9qy9l.jpg" = "sha256-3Yo3qdzMRQGh/C3Qo5gpS2V1D4u1MptmqsXb+QO9EsE="; # rainy street at night
+    "oxzo55.png" = "sha256-tUbJqyQdQaQuNQHz793RJxNIiI2tEuwu18rxfHIp3vA="; # rainy street at night
+    "m9rmw1.jpg" = "sha256-IaxvKKgAHRCJP1PvTsAU+igGMJ6SoLq5ZaYvSbHYFJM="; # hydrangeas
+    "nerwor.jpg" = "sha256-XSG1hPVkxbvwH1I9HROx7H9hzeIS46tWhxMKDfp0jxg="; # hydrangeas
   };
 
   wallFiles = dir: set: lib.mapAttrs' (name: hash:
@@ -35,7 +43,7 @@ let
 
   rice-wall = pkgs.writeShellApplication {
     name = "rice-wall";
-    runtimeInputs = with pkgs; [ awww matugen coreutils findutils librsvg ];
+    runtimeInputs = with pkgs; [ awww matugen coreutils findutils librsvg gnugrep jq procps ];
     text = builtins.readFile ./rice-wall.sh;
   };
 
@@ -59,14 +67,14 @@ in
   systemd.user.services.awww = {
     Unit = {
       Description = "awww wallpaper daemon";
-      PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" ];
+      PartOf = [ "niri.service" ];
+      After = [ "niri.service" ];
     };
     Service = {
       ExecStart = "${pkgs.awww}/bin/awww-daemon";
       Restart = "on-failure";
     };
-    Install.WantedBy = [ "graphical-session.target" ];
+    Install.WantedBy = [ "niri.service" ];
   };
 
   # Put the last wallpaper back after login.
@@ -75,14 +83,14 @@ in
       Description = "Restore the current wallpaper";
       Requires = [ "awww.service" ];
       After = [ "awww.service" ];
-      PartOf = [ "graphical-session.target" ];
+      PartOf = [ "niri.service" ];
     };
     Service = {
       Type = "oneshot";
       ExecStartPre = "${waitForAwww}";
       ExecStart = "${pkgs.bash}/bin/bash -c '${rice-wall}/bin/rice-wall init && ${rice-wall}/bin/rice-wall set \"$(${rice-wall}/bin/rice-wall current)\"'";
     };
-    Install.WantedBy = [ "graphical-session.target" ];
+    Install.WantedBy = [ "niri.service" ];
   };
 
   systemd.user.services.rice-wall-rotate = {
@@ -94,17 +102,27 @@ in
   };
 
   systemd.user.timers.rice-wall-rotate = {
-    Unit.Description = "Rotate the wallpaper every 45 minutes";
+    Unit = {
+      Description = "Rotate the wallpaper every 45 minutes";
+      PartOf = [ "niri.service" ];
+      After = [ "niri.service" ];
+    };
     Timer = {
-      OnStartupSec = "45min";
+      OnActiveSec = "45min"; # from niri start, not user-manager start
       OnUnitActiveSec = "45min";
     };
-    Install.WantedBy = [ "timers.target" ];
+    Install.WantedBy = [ "niri.service" ];
   };
 
-  # Generate colours on the first switch so everything starts themed.
+  # Generate colours on the first switch so everything starts themed, and again
+  # whenever the templates change, so newly themed apps (Qt, Firefox, Vencord,
+  # kitty) get their files without waiting for the next wallpaper.
   home.activation.riceColours = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    if [ ! -s "${config.xdg.cacheHome}/rice/current" ]; then
+    old=$(readlink -f "''${oldGenPath:-/nonexistent}/home-files/.config/matugen/templates" || true)
+    new=$(readlink -f "$newGenPath/home-files/.config/matugen/templates")
+    oldConf=$(readlink -f "''${oldGenPath:-/nonexistent}/home-files/.config/matugen/config.toml" || true)
+    newConf=$(readlink -f "$newGenPath/home-files/.config/matugen/config.toml")
+    if [ ! -s "${config.xdg.cacheHome}/rice/current" ] || [ "$old" != "$new" ] || [ "$oldConf" != "$newConf" ]; then
       run ${rice-wall}/bin/rice-wall init || true
     fi
   '';

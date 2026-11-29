@@ -1,0 +1,68 @@
+# matugen config for the qtile profile (FORGE_PROFILE=qtile, used by
+# forge-wall when wayland-session starts qtile). Same templates and output
+# paths as config.toml (keep the [templates.*] below in sync with it); only
+# the custom colours differ. They keep the Forge key names so every template
+# works unchanged, but here they mean:
+#   ember = light pink accent ("live": focus, playing, hot)
+#   brass = lilac (secondary highlights)
+#   steel = muted mauve-grey (the quiet counterpoint; never blue)
+[config.custom_colors]
+ember = { color = "#f2a0c4", blend = false }
+brass = { color = "#c3a3f0", blend = false }
+steel = { color = "#a593ad", blend = false }
+# Terminal colours, blended toward the palette. Blue leans periwinkle so the
+# terminal never turns baby blue.
+red = { color = "#ec7f96", blend = true }
+green = { color = "#a8cf8e", blend = true }
+yellow = { color = "#ecc78a", blend = true }
+blue = { color = "#9d9cf0", blend = true }
+magenta = { color = "#d79ae0", blend = true }
+cyan = { color = "#8cc8c0", blend = true }
+
+[templates.colors-json]
+input_path = "~/.config/matugen/templates/colors.json"
+output_path = "~/.cache/forge/colors.json"
+
+[templates.qtile]
+input_path = "~/.config/matugen/templates/qtile-colors.py"
+output_path = "~/.cache/forge/qtile_colors.py"
+post_hook = "pgrep -x -u $(id -u) qtile >/dev/null && qtile cmd-obj -o cmd -f reload_config >/dev/null 2>&1 || true"
+
+[templates.mango]
+input_path = "~/.config/matugen/templates/mango-colors.conf"
+output_path = "~/.cache/forge/mango-colors.conf"
+
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty-colors.conf"
+output_path = "~/.cache/forge/kitty-colors.conf"
+post_hook = "pkill -USR1 -x kitty || true"
+
+[templates.foot]
+input_path = "~/.config/matugen/templates/foot-colors.ini"
+output_path = "~/.cache/forge/foot-colors.ini"
+
+[templates.rofi]
+input_path = "~/.config/matugen/templates/colors.rasi"
+output_path = "~/.cache/forge/colors.rasi"
+
+[templates.starship]
+input_path = "~/.config/matugen/templates/starship.toml"
+output_path = "~/.cache/forge/starship.toml"
+
+[templates.mako]
+input_path = "~/.config/matugen/templates/mako-colors"
+output_path = "~/.cache/forge/mako-colors"
+post_hook = "makoctl reload 2>/dev/null || true"
+
+[templates.gtk3]
+input_path = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-3.0/gtk.css"
+
+[templates.gtk4]
+input_path = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-4.0/gtk.css"
+
+# kew (music player). ~/.config/kew isn't linked to the repo, so the theme can go there.
+[templates.kew]
+input_path = "~/.config/matugen/templates/kew.theme"
+output_path = "~/.config/kew/themes/forge.theme"

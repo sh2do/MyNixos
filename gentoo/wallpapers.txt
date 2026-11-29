@@ -1,0 +1,26 @@
+# Wallpapers, from Wallhaven. forge-wall fetch downloads and verifies them.
+# rotation/saved: Forge (mango) -> ~/.local/share/wallpapers/forge/{rotation,saved}
+# qtile-rotation/qtile-saved: the qtile profile -> ~/.local/share/wallpapers/qtile/{rotation,saved}
+# <section> <wallhaven-filename> <sha256-hex> <short description>
+rotation wallhaven-13zzg9.png d9f728db5936e4ccad07a17ff926755254b0184ae65cf762a99728e905585185 flat red-amber setting sun on near-black
+rotation wallhaven-ym81rl.png 98233bad09e707c2278cdf4725d4a50434907ab0648e18fea2578e59eb99db4b brass line-art diamond with amber sun and peaks on slate
+rotation wallhaven-j35k2y.png af0343c823eaf24dbccf6010c29f430cc9ccaff8b3696f04748539d76fc9868f single glowing amber frame on charcoal
+rotation wallhaven-o5e9w9.png 34425ce163a77d939162e8a053326cbf80693c987de1ebe231102984afe4003d blurred amber pyramid glow on dark umber
+rotation wallhaven-mdjrqy.jpg fddfb3025e77327ddff2c2bc6e24e10b431ebe35c286648ddbbad610a4aa3f1a grey silhouette ridges with a small amber sun
+rotation wallhaven-4d72mo.jpg fc4796d2208b9f3b6c98266ebfd3e0a134d8900faa88bc33ccdf846dc910f0a5 lone flame wisp on black
+rotation wallhaven-werowr.png 924b48a7bb43c30162393fab71b06661a3832ae8a9b4566b2e30914a0eff7036 tree silhouette against ember horizon under night sky
+saved    wallhaven-gplz13.png fe087f785daed0bae4b39c7f7c159c8ef1433e4560c93d17c2b43ac63a2bbcf1 muted sandstone pyramid glow on dark umber
+saved    wallhaven-kxoqdm.jpg 16326c25f04ab227c86a615e57a126fd99f335d248fb27972f03078abff01eb5 orange dune ridge under slate dusk with pale moon
+saved    wallhaven-g83d5e.png 3abdcfd306af111aa9c7907dc1f135a233ddfb72e39e38827631c3d6ee8f1185 coral sun and reflection on muted plum-grey
+saved    wallhaven-0wv7jq.jpg 71757577d0fcf59c4acd68d7d64fdfefee483acb2458ca52d611488ecb7d6db0 lava seam glowing between grey basalt folds
+saved    wallhaven-6qzl1l.jpg b0c93cf1c6040262c2cad89f179d1f750e2cfacbc6d99297bdce64fd795216dc volcanic crater glow above blue-black rock
+# qtile: lighter violets and pinks, landscapes and flowers, no baby blue.
+qtile-rotation wallhaven-kxy7j6.jpg cbfce90efc498f4476de5a88401ea4be3c71d62a6e3477320496470af02e2c29 violet Fuji over a mirror-still lake at dusk
+qtile-rotation wallhaven-0wwl6q.jpg ce79485eec96272bee081611b3db5e58ad7b0523eec47897d04875d834140b7e pastel pink Fuji rising from lilac cloud
+qtile-rotation wallhaven-969kvd.jpg 3b1b907281197259f07e94505d4b10080054b17be40dc2e8079941e73b21a2df rose-pink sky over misty karst peaks
+qtile-rotation wallhaven-qd85qr.jpg a2526e4f6d9aaf275a559913370ac4a8b503db6f9b398b962ca340c781423a94 hanging violet blossoms on a plum blur
+qtile-rotation wallhaven-2evz6x.png 4d70eb6a2933a00727d30b714f89baa8e1709d481ae6665d229b4b750a4d5524 ringed planet in a pink dusk over dark ridges
+qtile-rotation wallhaven-735k2e.png b130643416665ecb58e3241958cc3f00444ecd2647147786873795fe245024f4 layered lilac mountains under a pink sunrise
+qtile-rotation wallhaven-5gk9q1.png 41aaeedeef51e2115fdc6bacbbd4c951f1e87cddcb310db5b1ce5679b881076f single pink light ring on deep violet
+qtile-rotation wallhaven-e7ed2o.png c089b3d40ab8d31588fa9812bd9be99b044217630b7b38edf184fffd5c426bd0 blossom branch across pale and pink moons
+qtile-saved    wallhaven-vgeqmm.jpg 99f1372bdb70c161c85de24e00f6ad76a7281cbf50f72a0d6c26ff5f84d772ae lavender rows under a pale cream sky

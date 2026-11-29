@@ -1,0 +1,47 @@
+#!/bin/sh
+# Start a Wayland compositor with the environment it needs.
+# Used by greetd (tuigreet sessions) and by hand from a TTY:
+#   wayland-session qtile   |   wayland-session mango
+name="$1"; shift
+# FORGE_PROFILE picks forge-wall's palette and wallpaper rotation: qtile has
+# its own violet/pink identity, mango keeps Forge.
+case "$name" in
+  qtile) cmd="qtile start -b wayland"; export FORGE_PROFILE=qtile ;;
+  mango) cmd="mango"; export FORGE_PROFILE=forge ;;
+  *) echo "usage: wayland-session qtile|mango" >&2; exit 1 ;;
+esac
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP="$name"
+export XDG_SESSION_DESKTOP="$name"
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export SDL_VIDEODRIVER="wayland,x11"
+export _JAVA_AWT_WM_NONREPARENTING=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export TERMINAL=kitty
+export PATH="$HOME/.local/bin:$PATH"
+
+# elogind gives a runtime dir; fall back if started oddly.
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+  export XDG_RUNTIME_DIR="/tmp/$(id -u)-runtime-dir"
+  mkdir -p "$XDG_RUNTIME_DIR" && chmod 0700 "$XDG_RUNTIME_DIR"
+fi
+
+# Draw the desktop on the Intel iGPU (00:02.0); NVIDIA is for offload.
+# wlroots can't take the by-path name (colons), so resolve it to /dev/dri/cardN.
+intel=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-card 2>/dev/null)
+[ -n "$intel" ] && [ -e "$intel" ] && export WLR_DRM_DEVICES="$intel"
+
+# Colour files must exist before mako starts (it refuses a missing
+# include) and before mango loads, so it watches ~/.cache/forge for recolours.
+[ -d "$HOME/.cache/forge" ] || "$HOME/.local/bin/forge-wall" init || true
+
+mkdir -p "$HOME/.local/state"
+log="$HOME/.local/state/$name.log"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+  exec dbus-run-session -- $cmd "$@" >"$log" 2>&1
+else
+  exec $cmd "$@" >"$log" 2>&1
+fi

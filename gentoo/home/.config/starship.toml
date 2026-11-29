@@ -1,0 +1,53 @@
+# Forge static fallback. fish sets STARSHIP_CONFIG to ~/.cache/forge/starship.toml
+# (rendered by forge-wall/matugen from ~/.config/matugen/templates/starship.toml)
+# when that exists; keep the two in step.
+add_newline = true
+format = """
+$directory$git_branch$git_status$python$rust$nodejs$cmd_duration$status
+$character"""
+
+[directory]
+style = "bold #e8742a"
+read_only_style = "#e0584a"
+truncation_length = 3
+truncate_to_repo = true
+read_only = " 󰌾"
+
+[git_branch]
+format = "on [$symbol$branch]($style) "
+symbol = " "
+style = "#c9a227"
+
+[git_status]
+format = '([\[$all_status$ahead_behind\]]($style) )'
+style = "#7a8fa6"
+
+[python]
+format = "via [$symbol$version]($style) "
+symbol = " "
+style = "#7a8fa6"
+
+[rust]
+format = "via [$symbol$version]($style) "
+symbol = "󱘗 "
+style = "#7a8fa6"
+
+[nodejs]
+format = "via [$symbol$version]($style) "
+symbol = " "
+style = "#7a8fa6"
+
+[cmd_duration]
+format = "took [$duration]($style) "
+style = "#a89c8c"
+
+[status]
+disabled = false
+format = "[$symbol$status]($style) "
+symbol = "✗ "
+style = "#e0584a"
+
+[character]
+success_symbol = "[❯](#e8742a)"
+error_symbol = "[❯](#e0584a)"
+vimcmd_symbol = "[❮](#c9a227)"

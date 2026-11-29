@@ -1,0 +1,22 @@
+# mako (1.11) notifications in the Forge design language: muted card, 1 px
+# border, 12 px radius; only critical ones are marked in ember. Colours: the
+# static values here are the fallback; the include then loads the ones
+# forge-wall (matugen) writes.
+# NOTE: mako treats a missing include as a config error and refuses to start
+# (makoctl reload keeps the old config), so forge-wall must have created
+# ~/.cache/forge/mako-colors first. The include must stay before any [section].
+font=JetBrains Mono 10
+width=340
+max-icon-size=40
+icon-location=left
+border-radius=12
+border-size=1
+padding=12
+margin=12
+default-timeout=5000
+background-color=#1c1b19eb
+text-color=#d9d3cb
+border-color=#3b3834
+progress-color=over #4a2c18
+
+include=~/.cache/forge/mako-colors

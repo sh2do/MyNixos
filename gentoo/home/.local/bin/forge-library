@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# forge-library: the library, a rofi menu of everyday commands by category.
+#
+#   forge-library             pick a category, then a command
+#   forge-library packages    jump straight to a category (packages, system, rice)
+#   forge-library --run CMD   (internal) the terminal wrapper: show CMD, run it,
+#                             then wait for Enter so the output stays readable
+#
+# Commands open in `kitty --class forge-library` (qtile floats that class;
+# mango has a window_rule for it). Only commands whose tools are installed are
+# listed. Keys: Super+P in qtile and mango; the bar's "library" button and the
+# packages widget open it too.
+set -uo pipefail
+
+self=$(readlink -f "$0")
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# --- the wrapper that runs inside kitty --------------------------------------
+if [ "${1:-}" = --run ]; then
+  shift
+  cmd=$*
+  printf '\033[1;35m$\033[0m \033[1m%s\033[0m\n\n' "$cmd"
+  bash -c "$cmd"
+  status=$?
+  echo
+  if [ "$status" = 0 ]; then
+    printf '\033[2mdone.\033[0m '
+  else
+    printf '\033[31mexited with status %s.\033[0m ' "$status"
+  fi
+  printf '\033[2mpress enter to close\033[0m'
+  read -r _
+  exit 0
+fi
+
+# --- helpers -----------------------------------------------------------------
+menu() { # prompt, then entries on stdin; prints the chosen index
+  rofi -dmenu -i -format i -no-custom -p "$1"
+}
+
+ask() { # prompt; prints what was typed (empty if cancelled)
+  rofi -dmenu -p "$1" -l 0 </dev/null || true
+}
+
+in_term() { # title, command line
+  setsid -f kitty --class forge-library --title "library · $1" -e "$self" --run "$2" >/dev/null 2>&1
+}
+
+pager() { # pipe output through fzf (browse/filter) or less
+  if have fzf; then echo "fzf --no-sort --reverse --prompt='$1 > '"; else echo "less -R"; fi
+}
+
+# Each category fills three parallel arrays: labels shown in rofi, the
+# command to run, and how: term (kitty wrapper), bg (no terminal) or a
+# prompt kind (ask-install, ask-search, ask-remove) that asks rofi first.
+labels=() cmds=() modes=()
+add() { labels+=("$1"); modes+=("$2"); cmds+=("$3"); }
+
+packages() {
+  add "sync            refresh the Portage tree" term "sudo emaint sync -a"
+  add "update world    upgrade everything (asks first)" term "sudo emerge -avuDN @world"
+  add "install …       emerge a package by name" ask-install ""
+  add "search …        find a package by name or description" ask-search ""
+  add "remove …        unmerge a package if nothing needs it" ask-remove ""
+  add "depclean        remove what nothing needs any more" term "sudo emerge -ac"
+  add "news            read Portage news" term "eselect news read | less -R"
+  if have qlist; then
+    add "installed       browse installed packages" term "qlist -Iv | $(pager installed)"
+  else
+    add "installed       browse installed packages" term "find /var/db/pkg -mindepth 2 -maxdepth 2 -type d -printf '%P\n' | sort | $(pager installed)"
+  fi
+  have dispatch-conf && add "dispatch-conf   merge pending config updates" term "sudo dispatch-conf"
+  add "preserved-rebuild  rebuild against updated libraries" term "sudo emerge -av @preserved-rebuild"
+  have revdep-rebuild && add "revdep-rebuild  find and fix broken linkage" term "sudo revdep-rebuild"
+  have eix && add "eix sync        sync and update the eix cache" term "sudo eix-sync"
+  add "build log       follow emerge.log" term "tail -n 40 -f /var/log/emerge.log"
+}
+
+system() {
+  have rc-status && add "services        OpenRC status, all runlevels" term "rc-status --all | less -R"
+  if [ -r /var/log/messages ] || [ -e /var/log/messages ]; then
+    add "logs            follow the system log" term "sudo tail -n 100 -f /var/log/messages"
+  fi
+  add "kernel log      follow dmesg" term "sudo dmesg -w"
+  if have btrfs; then
+    add "disk usage      df and btrfs usage" term "df -h -x tmpfs -x devtmpfs -x efivarfs; echo; sudo btrfs filesystem usage -h /"
+  else
+    add "disk usage      df" term "df -h -x tmpfs -x devtmpfs -x efivarfs"
+  fi
+  have sensors && add "sensors         temperatures and fans" term "sensors"
+  have btop && add "processes       btop" term "btop"
+  have nmtui && add "network         nmtui" term "nmtui"
+  have bluetoothctl && add "bluetooth       bluetoothctl" term "bluetoothctl"
+  have pulsemixer && add "audio           pulsemixer" term "pulsemixer"
+}
+
+rice() {
+  have forge-wall && add "next wallpaper  and recolour" bg "forge-wall next"
+  have forge-wall && add "pick wallpaper  from the rotation and saved" bg "forge-wall pick"
+  case ${XDG_CURRENT_DESKTOP:-} in
+    qtile) add "reload qtile    re-read the config" bg "qtile cmd-obj -o cmd -f reload_config" ;;
+    mango) have mmsg && add "reload mango    re-read the config" bg "mmsg dispatch reload_config" ;;
+  esac
+  add "edit qtile      ~/.config/qtile/config.py" term "nvim ~/.config/qtile/config.py"
+  add "edit mango      ~/.config/mango/config.conf" term "nvim ~/.config/mango/config.conf"
+  add "edit library    this menu" term "nvim $self"
+}
+
+run_choice() { # index into the arrays
+  local i=$1 mode=${modes[$1]} cmd=${cmds[$1]} title arg
+  title=$(echo "${labels[$i]}" | awk '{print $1}')
+  case $mode in
+    bg) setsid -f bash -c "$cmd" >/dev/null 2>&1 ;;
+    term) in_term "$title" "$cmd" ;;
+    ask-install)
+      arg=$(ask "install")
+      [ -n "$arg" ] && in_term "install" "sudo emerge -av $(printf '%q' "$arg")"
+      ;;
+    ask-remove)
+      arg=$(ask "remove")
+      [ -n "$arg" ] && in_term "remove" "sudo emerge -cav $(printf '%q' "$arg")"
+      ;;
+    ask-search)
+      arg=$(ask "search")
+      [ -z "$arg" ] && return 0
+      arg=$(printf '%q' "$arg")
+      if have qsearch; then
+        in_term "search" "{ qsearch -s $arg; qsearch -S $arg; } 2>/dev/null | sort -u | less -R"
+      else
+        in_term "search" "emerge -s $arg | less -R"
+      fi
+      ;;
+  esac
+}
+
+categories=(packages system rice)
+hints=("sync, update, install, search, news" "services, logs, disks, network, audio" "wallpaper, reload, configs")
+
+category=${1:-}
+if [ -n "$category" ]; then
+  case " ${categories[*]} " in
+    *" $category "*) ;;
+    *) echo "usage: forge-library [packages|system|rice]" >&2; exit 2 ;;
+  esac
+fi
+
+while :; do
+  from_top=0
+  if [ -z "$category" ]; then
+    i=$(for c in "${!categories[@]}"; do printf '%-10s %s\n' "${categories[$c]}" "${hints[$c]}"; done |
+      menu "library") || exit 0
+    [ -n "$i" ] || exit 0
+    category=${categories[$i]}
+    from_top=1
+  fi
+  labels=() cmds=() modes=()
+  "$category"
+  if [ "$from_top" = 1 ]; then
+    add "‹ back" back ""
+  fi
+  i=$(printf '%s\n' "${labels[@]}" | menu "$category") || exit 0
+  [ -n "$i" ] || exit 0
+  if [ "${modes[$i]}" = back ]; then
+    category=""
+    continue
+  fi
+  run_choice "$i"
+  exit 0
+done

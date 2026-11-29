@@ -8,7 +8,11 @@ in
     ./hardware-configuration.nix
     ./modules/desktop.nix
     ./modules/sddm
+    ./modules/boot # Plymouth splash and quiet boot
+    ./modules/gaming # Steam, gamemode, MangoHud, gamescope
+    ./modules/power # auto power profile, fan boost (rice-fan)
     inputs.home-manager.nixosModules.default
+    inputs.umbriel.nixosModules.default
   ];
 
   # --------------------------------------------------
@@ -16,6 +20,13 @@ in
   # --------------------------------------------------
 
   programs.niri.enable = true;
+
+  # Second session (Home Manager side: modules/umbriel).
+  programs.umbriel = {
+    enable = true;
+    # Required for screen sharing / screenshots through xdg-desktop-portal.
+    portalPackage = inputs.xdg-desktop-portal-umbriel.packages.${system}.default;
+  };
 
   # --------------------------------------------------
   # Shell and command-line tools
@@ -110,8 +121,8 @@ in
   };
 
   environment.shellAliases = {
-    ls = "eza --icons";
-    ll = "eza -l --icons --git";
+    ls = "eza --icons=auto";
+    ll = "eza -l --icons=auto --git";
     cat = "bat";
   };
 
@@ -146,6 +157,13 @@ in
 
   networking.networkmanager.enable = true;
 
+  # The phone link: KDE Connect (kdeconnectd, kdeconnect-cli). It opens TCP and
+  # UDP 1714-1764 in the (default, enabled) firewall; the phone finds this
+  # machine by broadcast on the same Wi-Fi, and only paired devices are
+  # trusted. Both sessions start the daemon (niri's config.kdl, Umbriel's
+  # autostart); the bar and phone-alert talk to it.
+  programs.kdeconnect.enable = true;
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
@@ -169,20 +187,8 @@ in
   };
 
   # --------------------------------------------------
-  # Gaming and graphics
+  # Graphics (Steam, gamemode and the rest: modules/gaming)
   # --------------------------------------------------
-
-  programs.steam = {
-    enable = true;
-
-    extraCompatPackages = with pkgs; [
-      dwproton-bin
-      proton-ge-bin
-    ];
-  };
-
-  programs.gamemode.enable = true;
-  hardware.graphics.enable32Bit = true;
 
   services.xserver.videoDrivers = [ "nvidia" ];
 
@@ -190,6 +196,8 @@ in
     modesetting.enable = true;
     open = true;
     powerManagement.enable = true;
+    # Runtime D3: the dGPU powers off when nothing uses it (needs PRIME offload).
+    powerManagement.finegrained = true;
     nvidiaSettings = true;
     # "latest" = newest driver branch; switch back to .stable if anything breaks
     package = config.boot.kernelPackages.nvidiaPackages.latest;
@@ -201,7 +209,7 @@ in
       };
 
       intelBusId = "PCI:0:2:0";
-      nvidiaBusId = "PCI:0:1:0";
+      nvidiaBusId = "PCI:1:0:0"; # 01:00.0; 00:01.0 is the PCIe bridge above it
     };
   };
 
@@ -227,13 +235,57 @@ in
   ];
 
   # --------------------------------------------------
+  # App colours (rice-wall/matugen writes the files; see docs/RICE.md)
+  # --------------------------------------------------
+
+  # Qt 5 and 6 apps take qt5ct/qt6ct's palette (modules/look). Set through PAM
+  # (sessionVariables) as well as the shell profile, so the niri and Umbriel
+  # sessions both see it, whatever starts them.
+  qt = {
+    enable = true;
+    platformTheme = "qt5ct"; # installs qt5ct and qt6ct; qt6ct answers to qt5ct too
+  };
+  environment.sessionVariables.QT_QPA_PLATFORMTHEME = "qt5ct";
+
+  # Firefox loads the matugen userChrome/userContent that rice-wall copies into
+  # each profile only with this preference on. "default", not locked.
+  programs.firefox = {
+    enable = true;
+    preferences."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+    preferencesStatus = "default";
+  };
+
+  # --------------------------------------------------
   # Packages
   # --------------------------------------------------
 
   environment.systemPackages = with pkgs; [
-    # Existing applications
-    firefox
-    discord
+    # Existing applications (firefox comes from programs.firefox above)
+    # Discord with the Vencord client mod, for the matugen theme
+    # (~/.config/Vencord/themes/rice.css). Still `discord` for Super+Z.
+    # Vencord is pinned past nixpkgs' 1.15.11, which broke against Discord
+    # 1.0.161 ("i.A is not a constructor") and left it stuck on the updater.
+    # Drop the override once nixpkgs catches up.
+    (discord.override {
+      withVencord = true;
+      vencord = vencord.overrideAttrs (old: rec {
+        version = "1.15.17";
+        src = fetchFromGitHub {
+          owner = "Vendicated";
+          repo = "Vencord";
+          tag = "v${version}";
+          hash = "sha256-+dN4wAFNmYVDiEe0QStqrFBRFHBBRkApqbmhuvsLZZM=";
+        };
+        # Upstream now pins the React types the old patch fixed.
+        patches = [ ];
+        postPatch = "";
+        env = old.env // { VENCORD_HASH = version; };
+        pnpmDeps = old.pnpmDeps.overrideAttrs (_: {
+          inherit src patches postPatch;
+          outputHash = "sha256-/BoLLeKsftWv1bjWuND8967YGhqWEaCZZU6z/oa+0oM=";
+        });
+      });
+    })
     ghostty
     foot
     git
@@ -284,10 +336,6 @@ in
     nautilus
     file-roller # archive support in Nautilus
     ffmpegthumbnailer # video thumbnails
-
-    # Gaming utilities
-    mangohud
-    protonup-qt
 
     # Audio and device controls
     pwvucontrol

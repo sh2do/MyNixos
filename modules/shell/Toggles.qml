@@ -1,4 +1,4 @@
-// Quick toggles. Left click acts, scroll adjusts, right click opens the
+// Quick toggles (focus mode first). Left click acts, scroll adjusts, right click opens the
 // matching rofi menu. Missing hardware shows as off (or hides, for battery).
 import QtQuick
 import Quickshell
@@ -6,13 +6,25 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "power.js" as Pw
 
 Row {
     id: root
-    spacing: 6
+    spacing: 2
+
+    // A value on one of the chips changed (the mascot reacts to it).
+    signal poked(Item chip)
 
     function menu(name) {
         Quickshell.execDetached(["rice-menu", name]);
+    }
+
+    // ---- focus mode (Focus.qml): the moon lit, and how long so far
+    Chip {
+        icon: "󰽥"
+        label: Focus.on ? "focus " + Focus.label : ""
+        active: Focus.on
+        onClicked: Focus.toggle()
     }
 
     // ---- wifi
@@ -47,6 +59,8 @@ Row {
     Chip {
         readonly property real volume: root.sink?.audio?.volume ?? 0
         readonly property bool muted: root.sink?.audio?.muted ?? true
+        onVolumeChanged: root.poked(this)
+        onMutedChanged: root.poked(this)
         icon: muted ? "󰝟" : (volume > 0.5 ? "󰕾" : "󰖀")
         label: muted ? "muted" : Math.round(volume * 100) + "%"
         onClicked: if (root.sink?.audio) root.sink.audio.muted = !root.sink.audio.muted
@@ -60,27 +74,44 @@ Row {
     // ---- brightness
     Chip {
         visible: Brightness.available
+        readonly property real level: Brightness.value
+        onLevelChanged: root.poked(this)
         icon: "󰃠"
         label: Math.round(Brightness.value * 100) + "%"
         onScrolled: dir => Brightness.change(dir)
     }
 
-    // ---- power profile
+    // ---- power profile: a glyph by the battery (power.js); click cycles,
+    // right click opens the profile menu (with fan boost). Unplugging switches
+    // to power-saver by itself (rice-power-auto, modules/power).
     readonly property var profileNames: ({
-        [PowerProfile.PowerSaver]: "saver",
+        [PowerProfile.PowerSaver]: "power-saver",
         [PowerProfile.Balanced]: "balanced",
         [PowerProfile.Performance]: "performance"
     })
+    readonly property var profileValues: ({
+        "power-saver": PowerProfile.PowerSaver,
+        "balanced": PowerProfile.Balanced,
+        "performance": PowerProfile.Performance
+    })
 
     Chip {
-        icon: PowerProfiles.profile === PowerProfile.Performance ? "󰓅" : (PowerProfiles.profile === PowerProfile.PowerSaver ? "󰾆" : "󰾅")
-        label: root.profileNames[PowerProfiles.profile] ?? ""
-        onClicked: {
-            const order = [PowerProfile.PowerSaver, PowerProfile.Balanced];
-            if (PowerProfiles.hasPerformanceProfile)
-                order.push(PowerProfile.Performance);
-            PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length];
-        }
+        readonly property string profile: root.profileNames[PowerProfiles.profile] ?? ""
+        icon: Pw.glyph(profile)
+        // Lit off the middle road: saving, or flat out.
+        active: profile === "power-saver" || profile === "performance"
+        onClicked: PowerProfiles.profile = root.profileValues[Pw.next(profile, PowerProfiles.hasPerformanceProfile)]
+        onRightClicked: root.menu("profile")
+    }
+
+    // ---- fan boost (Fan.qml): only while the fans are held at max; a click
+    // hands them back to the firmware.
+    Chip {
+        visible: Fan.boost
+        icon: "󰈐"
+        label: "boost"
+        active: true
+        onClicked: Fan.toggle()
         onRightClicked: root.menu("profile")
     }
 

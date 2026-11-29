@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# Local OpenRC service for gui-libs/greetd (the ebuild ships only a systemd unit).
+# Mirrors the greetd case of gui-libs/display-manager-init's display-manager script.
+
+description="greetd login manager"
+command=/usr/bin/greetd
+command_args="${greetd_args}"
+command_background=yes
+pidfile=/run/greetd.pid
+retry="TERM/5/TERM/5"
+
+depend() {
+	need localmount
+	use elogind dbus
+	after bootmisc consolefont modules netmount keymaps gpm
+}

@@ -8,5 +8,8 @@
     ./shell
     ./lock
     ./look
+    ./umbriel
+    ./weather
+    ./backup
   ];
 }
