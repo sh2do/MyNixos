@@ -8,8 +8,10 @@ import subprocess
 
 from libqtile import bar, hook, layout, qtile, widget
 from libqtile.backend.wayland import InputConfig
-from libqtile.config import Click, Drag, Group, Key, Match, Screen
+from libqtile.config import Click, DropDown, Drag, Group, Key, Match, ScratchPad, Screen
 from libqtile.lazy import lazy
+
+import widgets as forge
 
 mod = "mod4"
 terminal = "kitty"
@@ -99,6 +101,10 @@ keys = [
     Key([mod, "shift"], "e", lazy.shutdown(), desc="Quit qtile"),
     Key(["control", "mod1"], "Delete", lazy.shutdown(), desc="Quit qtile"),
     Key([mod, "shift"], "q", lazy.spawn("power-menu"), desc="Power menu"),
+    # Drop-down versions of the terminal, btop and the mixer (ScratchPad below)
+    Key([mod], "grave", lazy.group["scratch"].dropdown_toggle("term"), desc="Drop-down terminal"),
+    Key([mod, "shift"], "b", lazy.group["scratch"].dropdown_toggle("btop"), desc="Drop-down btop"),
+    Key([mod, "shift"], "a", lazy.group["scratch"].dropdown_toggle("mixer"), desc="Drop-down mixer"),
     Key([mod, "shift"], "slash", sh(
         "qtile cmd-obj -o cmd -f display_kb | rofi -dmenu -i -p keys > /dev/null"), desc="Show keybinds"),
 ]
@@ -108,7 +114,8 @@ for vt in range(1, 13):
     keys.append(Key(["control", "mod1"], f"f{vt}",
                     lazy.core.change_vt(vt).when(func=lambda: qtile.core.name == "wayland")))
 
-groups = [Group(str(i)) for i in range(1, 10)]
+# Names stay 1-9 (the binds use them); labels are just the digits for now.
+groups = [Group(str(i), label=str(i)) for i in range(1, 10)]
 for g in groups:
     keys += [
         Key([mod], g.name, lazy.group[g.name].toscreen(), desc=f"Workspace {g.name}"),
@@ -145,6 +152,20 @@ def load_colors():
 
 colors = load_colors()
 
+
+def dropdown(name, cmd):
+    # --class sets the Wayland app_id, so the window is matched even if kitty forks.
+    return DropDown(name, f"{terminal} --class dropdown-{name} {cmd}".strip(),
+                    match=Match(wm_class=f"dropdown-{name}"),
+                    width=0.6, height=0.5, x=0.2, y=0.25, opacity=0.97, on_focus_lost_hide=True)
+
+
+groups.append(ScratchPad("scratch", [
+    dropdown("term", ""),
+    dropdown("btop", "-e btop"),
+    dropdown("mixer", "-e pulsemixer"),
+]))
+
 layout_theme = dict(border_width=2, margin=8, border_focus=colors["ember"], border_normal=colors["outline"])
 layouts = [
     layout.Columns(**layout_theme, border_focus_stack=colors["brass"], border_normal_stack=colors["outline"],
@@ -157,7 +178,13 @@ widget_defaults = dict(font="JetBrains Mono", fontsize=13, padding=6, foreground
 extension_defaults = widget_defaults.copy()
 
 
+def sep():
+    return widget.TextBox("·", foreground=colors["outline"], padding=4)
+
+
 def bar_widgets():
+    label, value = colors["fg_dim"], colors["fg"]
+    tone = dict(label_color=label, value_color=value)
     return [
         widget.GroupBox(highlight_method="line", highlight_color=[colors["bg_high"], colors["bg_high"]],
                         this_current_screen_border=colors["ember"], this_screen_border=colors["steel"],
@@ -168,12 +195,21 @@ def bar_widgets():
         widget.Prompt(),
         widget.WindowName(max_chars=80),
         widget.Chord(),
-        widget.GenPollCommand(
-            cmd="wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{v=int($2*100); print ($3 ? \"vol muted\" : \"vol \" v \"%\")}'",
-            shell=True, update_interval=2),
-        widget.Battery(format="bat {percent:2.0%}{char}", charge_char="+", discharge_char="",
-                       full_char="", update_interval=30),
-        widget.Clock(format="%a %d %b  %H:%M", foreground=colors["brass"]),
+        # Empty (zero width) unless Portage is building; carries its own separator.
+        forge.Emerge(label_color=colors["brass"], value_color=value,
+                     suffix=" " + forge.span("·", colors["outline"])),
+        forge.Heat(**tone, hot=80, critical=95, hot_color=colors["ember"], critical_color=colors["urgent"]),
+        sep(),
+        forge.Gpu(**tone, on_color=colors["steel"]),
+        sep(),
+        widget.GenPollCommand(cmd="wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", shell=True,
+                              parse=forge.volume_parser(label, value), update_interval=2),
+        sep(),
+        widget.Battery(format=forge.span("bat", label) + " {percent:2.0%}{char}", charge_char="+",
+                       discharge_char="", full_char="", show_short_text=False,
+                       low_foreground=colors["urgent"], update_interval=30),
+        sep(),
+        widget.Clock(format=forge.clock_format(label)),
     ]
 
 
