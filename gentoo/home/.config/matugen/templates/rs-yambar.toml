@@ -72,7 +72,7 @@ type = "pipewire"
 interval_ms = 1000
 format = "{icon}{text}"
 muted_text = "muted"
-on_click = "kitty -e pulsemixer"
+# Default actions: click mutes, wheel changes volume (Super+A opens pulsemixer).
 
 [[right.segments]]
 format = "{icon}"
