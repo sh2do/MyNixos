@@ -7,6 +7,8 @@ import tempfile
 from widgets.emerge import is_emerge_cmdline, package_name, parse_log_tail, read_tail
 from widgets.gpu import find_nvidia_gpu, parse_runtime_status, parse_smi
 from widgets.heat import cpu_percent, find_temp_input, heat_color, parse_millidegrees, parse_proc_stat
+from widgets.notify import notify_text, shorten
+from widgets.packages import count_installed, count_updates, format_age, packages_text, parse_timestamp
 from widgets.style import parse_wpctl, volume_parser
 
 FINISHED = """\
@@ -114,6 +116,59 @@ def test_volume():
     assert parse("Volume: 1.00") == '<span foreground="#dim">vol</span> <span foreground="#fg">100%</span>'
     assert "muted" in parse("Volume: 0.30 [MUTED]")
     assert parse("garbage") == ""
+
+
+EMERGE_P = """\
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies  ... done!
+[ebuild     U  ] dev-libs/glib-2.84.2 [2.84.1]
+[ebuild  N     ] dev-libs/libfoo-1.0
+[ebuild  NS    ] dev-lang/python-3.15.0 [3.14.1]
+[ebuild   R    ] x11-terms/kitty-0.44.0-r1
+[ebuild     UD ] media-libs/bar-1.2 [1.3]
+[binary     U  ] app-misc/baz-2.0 [1.0]
+[blocks b      ] app-misc/old ("app-misc/old" is soft blocking app-misc/new-1.0)
+"""
+
+
+def test_packages():
+    assert count_updates(EMERGE_P) == 5
+    assert count_updates("") == 0
+    assert count_updates("[ebuild   R    ] x11-terms/kitty-0.44.0\n") == 0
+    assert parse_timestamp("Sat, 28 Nov 2026 17:00:00 +0000\n") == 1795885200
+    assert format_age(59) == "0m"
+    assert format_age(45 * 60) == "45m"
+    assert format_age(5 * 3600 + 10) == "5h"
+    assert format_age(47 * 3600) == "47h"
+    assert format_age(2 * 86400 + 5) == "2d"
+    assert format_age(-5) == "0m"
+    text = packages_text(812, 5, 2 * 86400, "#l", "#v", "#h", "#s")
+    assert text == ('<span foreground="#l">pkgs</span> <span foreground="#v">812</span>'
+                    ' <span foreground="#l">·</span> <span foreground="#h">5↑</span>'
+                    ' <span foreground="#l">·</span> <span foreground="#v">2d</span>')
+    # No updates (or unknown) hides the arrow; a stale tree changes the age colour.
+    assert "↑" not in packages_text(812, 0, 3600, "#l", "#v", "#h", "#s")
+    assert "↑" not in packages_text(812, None, None, "#l", "#v", "#h", "#s")
+    assert '<span foreground="#s">8d</span>' in packages_text(812, None, 8 * 86400, "#l", "#v", "#h", "#s")
+    with tempfile.TemporaryDirectory() as root:
+        for d in ("app-misc/foo-1.0", "app-misc/bar-2", "dev-libs/baz-3", "dev-libs/-MERGING-qux-1"):
+            os.makedirs(f"{root}/{d}")
+        open(f"{root}/app-misc/stray-file", "w").close()
+        assert count_installed(root) == 3
+
+
+def test_notify():
+    assert shorten("  a\n b  c ", 0) == "a b c"
+    assert shorten("abcdefghij", 5) == "abcd…"
+    assert shorten(None, 5) == ""
+    colors = {"bell": "#b", "summary": "#s", "body": "#d", "urgent": "#u", "low": "#l"}
+    text = notify_text("Build done", "<b>kitty</b> & friends", 1, colors)
+    assert text == ('<span foreground="#b">\uf0f3</span> <span foreground="#s">Build done</span>'
+                    '  <span foreground="#d">kitty &amp; friends</span>')
+    assert notify_text("Battery low", "", 2, colors).count('foreground="#u"') == 2
+    assert '<span foreground="#l">hi</span>' in notify_text("hi", "", 0, colors)
 
 
 if __name__ == "__main__":

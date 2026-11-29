@@ -2,6 +2,8 @@
 # Everything is written under ~/.cache/forge: ~/.config entries are links into
 # the repo, so generated files must not land there. Each app's config includes
 # its file from the cache (see the templates' headers).
+# This is the Forge (mango) profile; config-qtile.toml is the qtile profile
+# and must keep the same [templates.*] (only its custom colours differ).
 
 # Forge accents. ember/brass/steel keep their identity (no blend); the terminal
 # colours are blended toward the palette so they sit in it.

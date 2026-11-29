@@ -8,13 +8,18 @@ dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSI
 pgrep -x -u "$(id -u)" pipewire >/dev/null || gentoo-pipewire-launcher restart &
 
 # Wallpaper and colours: awww shows the picture, forge-wall recolours from it
-# (or from the ember seed) and rotates every 45 min.
+# (or from the profile's seed) and rotates every 45 min. FORGE_PROFILE (set by
+# wayland-session) picks the rotation and palette: qtile violet, mango Forge.
 pgrep -x -u "$(id -u)" awww-daemon >/dev/null || awww-daemon &
 for _ in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done
 forge-wall restore
 pgrep -f -u "$(id -u)" 'forge-wall rotate' >/dev/null || forge-wall rotate &
 
-pgrep -x mako >/dev/null || mako &
+# Notifications: qtile's bar is its own notification server (widget.Notify),
+# so mako only runs under mango.
+if [ "$1" != qtile ]; then
+  pgrep -x mako >/dev/null || mako &
+fi
 # Lock after 10 min idle, and before sleep.
 pgrep -x swayidle >/dev/null || swayidle -w \
   timeout 600 'swaylock -f -c 000000' \

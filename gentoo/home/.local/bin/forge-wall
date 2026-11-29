@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# forge-wall: owns the current wallpaper and recolours the Forge desktop from it.
+# forge-wall: owns the current wallpaper and recolours the desktop from it.
 # Gentoo port of rice-wall (modules/theme/rice-wall.sh).
 #
 #   forge-wall init        set colours for the current wallpaper (or the seed if none); no awww
@@ -12,18 +12,53 @@ set -euo pipefail
 #   forge-wall rotate      run forever, `next` every FORGE_ROTATE_MIN minutes (default 45)
 #   forge-wall fetch       download gentoo/wallpapers.txt into the wallpaper dirs, checking hashes
 #
-# Colours come from matugen, which writes every file in its config (all under
-# ~/.cache/forge). Forge stays a forge: if a wallpaper's palette comes out cold
-# or grey, the colours are made from the ember seed instead and only the
-# picture changes. If matugen fails, the old colours stay.
+# Profiles (FORGE_PROFILE, set by wayland-session): each desktop has its own
+# identity, wallpaper rotation and current wallpaper.
+#   forge  (mango, the default)  ember/brass/steel on charcoal
+#   qtile                        violets and pinks: soft lilac seed, pink/lilac/mauve accents
+# Both write the same files under ~/.cache/forge (only one session runs at a
+# time, and session start runs `restore`, which recolours for that profile).
+#
+# Colours come from matugen, which writes every file in its config. A profile
+# stays itself: if a wallpaper's palette comes out off-identity (hue outside
+# the profile's band, or grey), the colours are made from the profile's seed
+# instead and only the picture changes. If matugen fails, the old colours stay.
 
+profile=${FORGE_PROFILE:-forge}
 state_dir=${FORGE_STATE_DIR:-$HOME/.cache/forge}
-wall_root=${FORGE_WALL_DIR:-$HOME/.local/share/wallpapers/forge}
-matugen_config=${FORGE_MATUGEN_CONFIG:-$HOME/.config/matugen/config.toml}
-seed=${FORGE_SEED:-#e8742a}
-current_file=$state_dir/current
+wall_base=${FORGE_WALL_BASE:-$HOME/.local/share/wallpapers}
 repo_gentoo=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 wall_list=${FORGE_WALL_LIST:-$repo_gentoo/wallpapers.txt}
+
+case $profile in
+  forge)
+    default_seed='#e8742a'
+    default_config=$HOME/.config/matugen/config.toml
+    current_file=$state_dir/current
+    # Ember to brass, with some saturation.
+    hue_lo=345 hue_hi=55
+    image_args=(-t scheme-content --prefer saturation)
+    seed_args=(-t scheme-tonal-spot)
+    ;;
+  qtile)
+    default_seed='#b78ce0'
+    default_config=$HOME/.config/matugen/config-qtile.toml
+    current_file=$state_dir/current-qtile
+    # Violet to pink; no blues or cyans.
+    hue_lo=255 hue_hi=350
+    # Pick the image colour nearest the seed (identity bias), vibrant so the
+    # surfaces stay tinted, and lift the darks a little: lighter, not muted.
+    image_args=(-t scheme-vibrant --prefer closest-to-fallback --fallback-color "${FORGE_SEED:-$default_seed}" --lightness-dark 0.06)
+    seed_args=(-t scheme-vibrant --lightness-dark 0.06)
+    ;;
+  *)
+    echo "forge-wall: unknown FORGE_PROFILE '$profile' (forge or qtile)" >&2
+    exit 2
+    ;;
+esac
+wall_root=${FORGE_WALL_DIR:-$wall_base/$profile}
+matugen_config=${FORGE_MATUGEN_CONFIG:-$default_config}
+seed=${FORGE_SEED:-$default_seed}
 
 die() {
   echo "forge-wall: $*" >&2
@@ -38,28 +73,31 @@ current() {
   [ -s "$current_file" ] && cat "$current_file"
 }
 
-# Is the scheme matugen would make from this image warm enough to be Forge?
-# Warm = hue of the primary in the ember-to-brass band, with some saturation.
-is_warm() {
-  matugen image "$1" -t scheme-content --prefer saturation -m dark --dry-run --json hex -c "$matugen_config" 2>/dev/null |
+# Is the scheme matugen would make from this image on-identity for the profile?
+# On-identity = hue of the primary inside the profile's band, with some saturation.
+on_identity() {
+  matugen image "$1" "${image_args[@]}" -m dark --dry-run --json hex -c "$matugen_config" 2>/dev/null |
     python3 -I -c '
 import colorsys, json, sys
+lo, hi = float(sys.argv[1]), float(sys.argv[2])
 c = json.load(sys.stdin)["colors"]["primary"]["dark"]["color"].lstrip("#")
 r, g, b = (int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 h, l, s = colorsys.rgb_to_hls(r, g, b)
 h *= 360
-sys.exit(0 if (h <= 55 or h >= 345) and s >= 0.25 else 1)
-'
+inside = lo <= h <= hi if lo <= hi else (h >= lo or h <= hi)
+sys.exit(0 if inside and s >= 0.25 else 1)
+' "$hue_lo" "$hue_hi"
 }
 
 recolour() {
   mkdir -p "$state_dir"
   local wall=${1:-} ok=0
-  if [ -n "$wall" ] && is_warm "$wall"; then
-    matugen image "$wall" -t scheme-content --prefer saturation -m dark -c "$matugen_config" >/dev/null && ok=1
+  echo "$profile" > "$state_dir/profile"
+  if [ -n "$wall" ] && on_identity "$wall"; then
+    matugen image "$wall" "${image_args[@]}" -m dark -c "$matugen_config" >/dev/null && ok=1
     echo image > "$state_dir/source"
   else
-    matugen color hex "$seed" -t scheme-tonal-spot -m dark -c "$matugen_config" >/dev/null && ok=1
+    matugen color hex "$seed" "${seed_args[@]}" -m dark -c "$matugen_config" >/dev/null && ok=1
     echo seed > "$state_dir/source"
   fi
   [ "$ok" = 1 ] || echo "forge-wall: matugen failed, keeping previous colours" >&2
@@ -134,12 +172,25 @@ rotate() {
   done
 }
 
+# wallpapers.txt sections: rotation/saved are Forge's (mango), qtile-rotation/
+# qtile-saved the qtile profile's. Each goes to <base>/<profile>/<rotation|saved>.
+section_dir() {
+  local owner=forge kind=$1
+  case $1 in qtile-*) owner=qtile kind=${1#qtile-} ;; esac
+  case $kind in rotation | saved) ;; *) return 1 ;; esac
+  if [ "$owner" = "$profile" ]; then
+    echo "$wall_root/$kind"
+  else
+    echo "$wall_base/$owner/$kind"
+  fi
+}
+
 fetch() {
   [ -f "$wall_list" ] || die "no list at $wall_list"
   local section name hash rest dir url got
   while read -r section name hash rest; do
-    case $section in rotation | saved) ;; *) continue ;; esac
-    dir=$wall_root/$section
+    [ -n "$section" ] || continue
+    dir=$(section_dir "$section") || continue
     mkdir -p "$dir"
     if [ -f "$dir/$name" ] && echo "$hash  $dir/$name" | sha256sum -c --status; then
       continue

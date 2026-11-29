@@ -17,6 +17,7 @@ mod = "mod4"
 terminal = "kitty"
 # rofi fills in {terminal} and {cmd} itself: Terminal=true apps open in kitty.
 launcher = "rofi -show drun -show-icons -terminal kitty"
+library = "forge-library"  # rofi menu of package/system/rice commands (~/.local/bin/forge-library)
 runner = "rofi -show run -terminal kitty"
 shot_dir = "~/Pictures/Screenshots"
 shot = 'f=' + shot_dir + '/$(date +%F_%H-%M-%S).png; mkdir -p ' + shot_dir + ' && grim {} "$f" && wl-copy < "$f"'
@@ -38,6 +39,7 @@ keys = [
     Key([mod], "space", lazy.spawn(launcher), desc="App launcher"),
     Key([mod, "shift"], "space", lazy.spawn(runner),
         desc="Run a command (Shift+Enter in rofi runs it in a terminal)"),
+    Key([mod], "p", lazy.spawn(library), desc="Library (package, system and rice commands)"),
     Key([mod], "d", lazy.spawn("firefox"), desc="Browser"),
     Key([mod], "n", tui("nvim"), desc="Neovim"),
     Key([mod], "b", tui("btop"), desc="btop"),
@@ -125,21 +127,24 @@ for g in groups:
             desc=f"Move window to {g.name} and follow"),
     ]
 
-# Forge palette. forge-wall (matugen) writes ~/.cache/forge/qtile_colors.py from
-# the wallpaper and reloads qtile; until then (or if it is broken) use the static
-# Forge colours below. Both define the same keys.
-FORGE_COLORS = {
-    "bg": "#141210", "bg_alt": "#1d1a17", "bg_high": "#2a2622",
-    "fg": "#e8dccb", "fg_dim": "#a89c8c", "outline": "#3a3530",
-    "accent": "#e8742a", "ember": "#e8742a", "brass": "#c9a227", "steel": "#7a8fa6",
-    "urgent": "#e0584a",
-    "red": "#e0584a", "green": "#9bbf6a", "yellow": "#e8b04a",
-    "blue": "#7a9ec2", "magenta": "#c27a9e", "cyan": "#6ab0a8",
+# qtile palette: its own violet/pink profile (FORGE_PROFILE=qtile, set by
+# wayland-session). forge-wall (matugen, config-qtile.toml) writes
+# ~/.cache/forge/qtile_colors.py from the wallpaper and reloads qtile; until
+# then (or if it is broken) use the static colours below, which are what the
+# profile's seed gives (terminal colours unblended). The keys keep the Forge names: ember = light pink
+# ("live"), brass = lilac, steel = mauve-grey.
+FALLBACK_COLORS = {
+    "bg": "#231b2c", "bg_alt": "#302837", "bg_high": "#3a333f",
+    "fg": "#ebe0ee", "fg_dim": "#d0c5d4", "outline": "#554d5b",
+    "accent": "#dfb9ff", "ember": "#f2a0c4", "brass": "#c3a3f0", "steel": "#a593ad",
+    "urgent": "#ffb6ad",
+    "red": "#ec7f96", "green": "#a8cf8e", "yellow": "#ecc78a",
+    "blue": "#9d9cf0", "magenta": "#d79ae0", "cyan": "#8cc8c0",
 }
 
 
 def load_colors():
-    colors = dict(FORGE_COLORS)
+    colors = dict(FALLBACK_COLORS)
     path = os.path.expanduser("~/.cache/forge/qtile_colors.py")
     try:
         spec = importlib.util.spec_from_file_location("forge_qtile_colors", path)
@@ -186,30 +191,48 @@ def sep():
 def bar_widgets():
     label, value = colors["fg_dim"], colors["fg"]
     tone = dict(label_color=label, value_color=value)
+    dot = " " + forge.span("·", colors["outline"])
     return [
+        # left: workspaces · the library · the focused window
         widget.GroupBox(highlight_method="line", highlight_color=[colors["bg_high"], colors["bg_high"]],
                         this_current_screen_border=colors["ember"], this_screen_border=colors["steel"],
                         other_current_screen_border=colors["steel"], other_screen_border=colors["outline"],
                         active=colors["fg"], inactive=colors["fg_dim"], urgent_border=colors["urgent"],
                         urgent_text=colors["urgent"], hide_unused=False, disable_drag=True),
-        widget.CurrentLayout(foreground=colors["steel"]),
+        sep(),
+        # The library: a rofi menu of package, system and rice commands (Super+P).
+        widget.TextBox(forge.span("\U000f1a5f", colors["brass"]) + " " + forge.span("library", label),
+                       mouse_callbacks={"Button1": lazy.spawn(library)}),
+        sep(),
         widget.Prompt(),
-        widget.WindowName(max_chars=80),
         widget.Chord(),
-        # Now playing from any MPRIS player (kew, Spotify, Firefox); empty when stopped.
-        # Click play/pause, scroll next/previous.
-        widget.Mpris2(objname=None, format="{xesam:title} · {xesam:artist}", playing_text="{track}",
-                      paused_text="paused · {track}", stopped_text="", no_metadata_text="",
-                      scroll=False, max_chars=48, foreground=colors["fg_dim"]),
+        widget.WindowName(stretch=False, max_chars=60, empty_group_string="", foreground=value),
+        widget.Spacer(),
+        # centre: the latest notification. qtile is the notification server here
+        # (mako only runs under mango). Click dismisses, scroll walks the history,
+        # right click runs the default action. Empty when there is nothing new.
+        forge.ForgeNotify(foreground=value, body_color=label, bell_color=colors["ember"],
+                          foreground_low=label, foreground_urgent=colors["urgent"],
+                          default_timeout_low=5, default_timeout=10, default_timeout_urgent=None),
+        widget.Spacer(),
+        # right: packages · emerge (only while building) · now playing · cpu · gpu · vol · bat · clock
+        forge.Packages(**tone, hot_color=colors["ember"], stale_color=colors["brass"],
+                       on_click=library + " packages"),
+        sep(),
         # Empty (zero width) unless Portage is building; carries its own separator.
-        forge.Emerge(label_color=colors["brass"], value_color=value,
-                     suffix=" " + forge.span("·", colors["outline"])),
+        forge.Emerge(label_color=colors["brass"], value_color=value, suffix=dot),
+        # Now playing from any MPRIS player (kew, Spotify, Firefox); empty when stopped.
+        # Click play/pause, scroll next/previous. Metadata is escaped by the widget.
+        widget.Mpris2(objname=None, format="{xesam:title} · {xesam:artist}", playing_text="{track}" + dot,
+                      paused_text="paused · {track}" + dot, stopped_text="", no_metadata_text="",
+                      scroll=False, max_chars=48, foreground=colors["fg_dim"]),
         forge.Heat(**tone, hot=80, critical=95, hot_color=colors["ember"], critical_color=colors["urgent"]),
         sep(),
         forge.Gpu(**tone, on_color=colors["steel"]),
         sep(),
         widget.GenPollCommand(cmd="wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", shell=True,
-                              parse=forge.volume_parser(label, value), update_interval=2),
+                              parse=forge.volume_parser(label, value), update_interval=2,
+                              mouse_callbacks={"Button1": lazy.group["scratch"].dropdown_toggle("mixer")}),
         sep(),
         widget.Battery(format=forge.span("bat", label) + " {percent:2.0%}{char}", charge_char="+",
                        discharge_char="", full_char="", show_short_text=False,
@@ -240,6 +263,7 @@ floating_layout = layout.Floating(
     float_rules=[
         *layout.Floating.default_float_rules,
         Match(wm_class="pavucontrol"),
+        Match(wm_class="forge-library"),  # the library's command windows (kitty --class)
         Match(title="Picture-in-Picture"),
     ],
 )

@@ -49,6 +49,35 @@ Decided:
   work; ember appears only where something is active, playing or hot. Brass
   and steel are rare secondary marks.
 
+### qtile's own profile: violet and pink (2026-11-29)
+
+qtile gets its own identity next to Forge, lighter and less muted: "like some
+of the wallpapers but lighter, a lot of violets and pinks, no baby blues".
+`wayland-session` exports `FORGE_PROFILE=qtile` for qtile (`forge` for mango)
+and `forge-wall` switches everything per profile:
+
+| | forge (mango) | qtile |
+|---|---|---|
+| seed | `#e8742a` ember | `#b78ce0` soft violet |
+| matugen config | `matugen/config.toml` | `matugen/config-qtile.toml` (same templates) |
+| image scheme | `scheme-content`, prefer saturation | `scheme-vibrant`, prefer closest to the seed, `--lightness-dark 0.06` |
+| hue band (else seed) | 345°–55° | 255°–350° (violet to pink, no blues or cyans) |
+| wallpapers | `wallpapers/forge/{rotation,saved}` | `wallpapers/qtile/{rotation,saved}` |
+| current wallpaper | `~/.cache/forge/current` | `~/.cache/forge/current-qtile` |
+
+The custom colours keep the Forge key names so every template (and the
+Quickshell `colors.json`) works unchanged, but in the qtile profile they mean:
+**ember** `#f2a0c4` light pink ("live"), **brass** `#c3a3f0` lilac, **steel**
+`#a593ad` mauve-grey (never blue). Surfaces stay dark for readability but are
+tinted plum (`#231b2c` surface from the seed); accents are pastel
+(primary `#dfb9ff`). Terminal blue leans periwinkle (`#9d9cf0`).
+Output paths are shared: only one session runs at a time, and session start
+runs `forge-wall restore`, which regenerates for that profile.
+
+Wallpapers (`qtile-rotation` / `qtile-saved` in `gentoo/wallpapers.txt`):
+landscapes, skies, flowers and one abstract, in lilac and rose rather than
+neon. All eight rotation pictures pass the hue band with the seed bias.
+
 ## Design language
 
 - **Type:** JetBrains Mono everywhere (bar, widgets, terminals, greeter), with
@@ -113,14 +142,37 @@ Each phase ends with a desktop you'd keep using.
 
 qtile's bar is Python, so this is where the custom widgets go.
 
-- Bar layout and spacing in the identity's style; groups with names or
-  glyphs instead of 1–9.
+- Bar (calm, one line, 28 px), in the qtile profile's colours:
+  - left: groups · **library** button (bookshelf glyph + "library") · the
+    focused window's title;
+  - centre: the **latest notification** (qtile's `widget.Notify` is the
+    notification server, drawn by `widgets/notify.py`: bell, summary, dimmed
+    shortened body; critical in the urgent colour and kept until clicked).
+    Click dismisses, scroll walks the history, right click runs the default
+    action. mako does not run under qtile;
+  - right: packages · emerge (only while building) · now playing · cpu ·
+    gpu · volume · battery · clock.
+- **Library** (`forge-library`, Super+P in qtile and mango, also the bar
+  button): a rofi menu of categories → commands. Packages (sync, update
+  world, install…, search…, remove…, depclean, news, installed, dispatch-conf,
+  preserved-rebuild, build log; revdep-rebuild/eix if installed), System
+  (services, kernel log / syslog if present, disk usage incl. btrfs, sensors
+  if installed, btop, nmtui, bluetoothctl, pulsemixer), Rice (next/pick
+  wallpaper, reload the compositor, edit configs). Each command runs in
+  `kitty --class forge-library` (floating) through a wrapper that shows the
+  command, runs it and waits for Enter. `forge-library packages` jumps to a
+  category. Only tools that exist are listed.
 - Widgets written in Python, in `gentoo/home/.config/qtile/widgets/`:
   - **emerge**: shows "14/78 kitty" while Portage builds, from
     `/var/log/emerge.log` (readable by the `portage` group), idle otherwise.
   - **heat**: CPU load and temperature, plain text that turns ember when hot.
   - **gpu**: whether the NVIDIA card is awake (runtime PM state), plus
     `nvidia-smi` load when it is.
+  - **packages**: `pkgs 839 · 5↑ · 2d`: installed (from `/var/db/pkg`),
+    updates waiting for @world (`emerge -puDN @world` as the user in a
+    background thread, ~7 s: hourly, on click, and after a sync or merge at
+    most every 5 min; hidden when 0), and the tree's sync age (lilac after a
+    week). Click opens the library at Packages.
   - volume, battery, network, clock, matching the palette.
 - ScratchPads: a drop-down kitty, btop and pulsemixer.
 - Done when: the bar shows a live emerge build, and nothing in it polls
@@ -155,7 +207,8 @@ One Quickshell config, `~/.config/quickshell/forge`, started in both sessions
      offline.
   5. **Emerge:** shown only while Portage builds: `n of m`, the package, and a
      thin progress bar (same log parsing as qtile's widget).
-- **Notifications** stay with mako (restyled to the design language) for now.
+- **Notifications:** mako under mango (restyled to the design language);
+  under qtile the bar itself is the notification server.
 - **Music player:** kew (terminal, as on NixOS) and Spotify; both speak MPRIS,
   so the bar, the card and the media keys follow either.
 - Done when: both sessions show the cards, mango shows the bar, the music card
@@ -193,4 +246,5 @@ One Quickshell config, `~/.config/quickshell/forge`, started in both sessions
 
 ## Open questions
 
-- Should qtile and mango share the wallpaper, or each have its own rotation?
+- (Resolved 2026-11-29) Should qtile and mango share the wallpaper? No: each
+  desktop has its own rotation, current wallpaper and palette profile.

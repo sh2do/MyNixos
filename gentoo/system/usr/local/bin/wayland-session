@@ -3,9 +3,11 @@
 # Used by greetd (tuigreet sessions) and by hand from a TTY:
 #   wayland-session qtile   |   wayland-session mango
 name="$1"; shift
+# FORGE_PROFILE picks forge-wall's palette and wallpaper rotation: qtile has
+# its own violet/pink identity, mango keeps Forge.
 case "$name" in
-  qtile) cmd="qtile start -b wayland" ;;
-  mango) cmd="mango" ;;
+  qtile) cmd="qtile start -b wayland"; export FORGE_PROFILE=qtile ;;
+  mango) cmd="mango"; export FORGE_PROFILE=forge ;;
   *) echo "usage: wayland-session qtile|mango" >&2; exit 1 ;;
 esac
 
