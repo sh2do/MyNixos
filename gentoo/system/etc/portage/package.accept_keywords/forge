@@ -4,5 +4,5 @@ x11-misc/matugen ~amd64
 =gui-apps/awww-0.12.1-r2 **
 # Own shell (bar, widgets, music card): GURU ships it without keywords.
 =gui-apps/quickshell-0.3.2 **
-# Music: kew (terminal player, as on NixOS)
-media-sound/kew ~amd64
+# Music: kew (terminal player, as on NixOS), our local 4.4.1 (see the ebuild)
+=media-sound/kew-4.4.1::forge ~amd64
