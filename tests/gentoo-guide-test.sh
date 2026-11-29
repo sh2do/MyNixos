@@ -113,10 +113,12 @@ test_rescue_is_removed_at_the_end() {
   [ -n "$ch" ] && [ "$ch" -gt 5 ] || { echo "    'rice.rescue.enable = false;' must come after the first-boot chapter (5)"; return 1; }
 }
 
-test_nvidia_uses_open_modules() {
+# Current drivers always build the open module (USE=kernel-open is gone);
+# what matters is that the module follows gentoo-kernel-bin upgrades.
+test_nvidia_follows_the_dist_kernel() {
   [ -f "$GUIDE" ]
-  commands | grep -qE 'x11-drivers/nvidia-drivers[^/]* kernel-open' \
-    || { echo "    no 'x11-drivers/nvidia-drivers kernel-open' in package.use"; return 1; }
+  commands | grep -qE 'x11-drivers/nvidia-drivers[^/]* dist-kernel' \
+    || { echo "    no 'x11-drivers/nvidia-drivers dist-kernel' in package.use"; return 1; }
 }
 
 test_entry_survives_switch_is_checked() {
@@ -187,7 +189,7 @@ test_lost_stage3_variable_can_be_recovered() {
 for t in test_every_command_block_is_labelled test_destructive_commands_only_touch_p2_or_p3 \
   test_shrink_order_is_safe test_guide_never_installs_bootloader test_destructive_steps_show_lsblk_first \
   test_every_step_has_a_check test_guide_checks_esp_space_before_kernel test_chroot_only_commands_are_in_chroot \
-  test_rescue_is_removed_at_the_end test_nvidia_uses_open_modules test_entry_survives_switch_is_checked \
+  test_rescue_is_removed_at_the_end test_nvidia_follows_the_dist_kernel test_entry_survives_switch_is_checked \
   test_entry_token_and_machine_id_set_before_kernel test_installkernel_rebuilt_with_new_flags test_old_bin_kernels_get_cleaned \
   test_localmodconfig_starts_from_a_config test_no_commands_that_fail_harmlessly test_you_blocks_stay_unprivileged \
   test_chroot_entry_sets_a_known_term test_lost_stage3_variable_can_be_recovered; do

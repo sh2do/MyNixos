@@ -450,8 +450,13 @@ mount --types proc /proc /mnt/gentoo/proc
 mount --rbind /sys /mnt/gentoo/sys && mount --make-rslave /mnt/gentoo/sys
 mount --rbind /dev /mnt/gentoo/dev && mount --make-rslave /mnt/gentoo/dev
 mount --bind /run /mnt/gentoo/run && mount --make-slave /mnt/gentoo/run
+mountpoint /mnt/gentoo/dev/shm && mountpoint /mnt/gentoo/dev/pts
 chroot /mnt/gentoo /bin/bash
 ```
+
+The `mountpoint` line checks `/dev`'s own submounts came along. Builds
+need both. If either says `is not a mountpoint`, run
+`mount --bind /dev/shm /mnt/gentoo/dev/shm` (or `pts`) before going in.
 
 Then, inside:
 
@@ -562,13 +567,15 @@ You should see: `eselect profile show` printing
 ```sh
 emerge --ask --oneshot app-portage/cpuid2cpuflags
 mkdir -p /etc/portage/package.use
-echo "*/* $(cpuid2cpuflags)" > /etc/portage/package.use/00cpu-flags
+cpuid2cpuflags > /etc/portage/package.use/00cpu-flags
 cat /etc/portage/package.use/00cpu-flags
 ```
 
 Some packages have hand-written fast paths for CPU features like AVX2 or
-AES. `cpuid2cpuflags` asks your CPU which features it has. The `*/*` line
-sets them as `CPU_FLAGS_X86` for every package. This has to happen before
+AES. `cpuid2cpuflags` asks your CPU which features it has and prints them
+as a ready-made line: `*/*` means every package, and the rest sets
+`CPU_FLAGS_X86`. (Older versions left the `*/*` off, so old guides add it
+by hand. With today's version that doubles it.) This has to happen before
 the big rebuild in 4.6, so nothing gets built twice.
 
 You should see: a line starting `*/* CPU_FLAGS_X86: aes avx avx2 …`.
@@ -766,7 +773,11 @@ passwd
 useradd -m -G wheel,audio,video,input -s /bin/bash Zaion
 passwd Zaion
 emerge --ask app-admin/sudo net-misc/networkmanager media-video/pipewire media-video/wireplumber
-EDITOR=nano visudo
+mkdir -p -m 750 /etc/sudoers.d
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
+chmod 440 /etc/sudoers.d/wheel
+grep -q 'includedir /etc/sudoers.d' /etc/sudoers || echo '@includedir /etc/sudoers.d' >> /etc/sudoers
+visudo -c
 rc-update add elogind boot
 rc-update add dbus default
 rc-update add NetworkManager default
@@ -779,8 +790,12 @@ rc-update add NetworkManager default
   - `wheel` lets you use sudo.
   - `audio`, `video` and `input` give access to the devices.
   - This is a separate account from your NixOS one, even with the same name.
-- **`visudo`** edits sudo's rules safely: it refuses to save a broken file.
-  Uncomment the line `%wheel ALL=(ALL:ALL) ALL`.
+- **The sudo rule:** `%wheel ALL=(ALL:ALL) ALL` lets the `wheel` group run
+  anything as root. It goes in its own file under `/etc/sudoers.d`, so
+  updates to `/etc/sudoers` never clash with it. Gentoo's sudo doesn't
+  create that folder or always read it, so the `mkdir` and `grep` lines
+  take care of both. `visudo -c` checks every file parses. A broken
+  sudoers file locks you out of sudo.
 - **`rc-update add <service> <runlevel>`** is OpenRC's "enable at boot".
   - A **runlevel** is a named set of services. `boot` comes up first and
     `default` after it.
@@ -924,15 +939,20 @@ under about 80% full.
 
 **Runs in: Gentoo (root)**
 ```sh
-echo 'x11-drivers/nvidia-drivers kernel-open' > /etc/portage/package.use/nvidia
+echo 'x11-drivers/nvidia-drivers dist-kernel' > /etc/portage/package.use/nvidia
 mkdir -p /etc/portage/package.license
 echo 'x11-drivers/nvidia-drivers NVIDIA-2025' > /etc/portage/package.license/nvidia
 emerge --ask x11-drivers/nvidia-drivers
 ```
 
-- **`kernel-open`:** your RTX 5070 is a Blackwell GPU, and Blackwell only
-  works with NVIDIA's open kernel module. (Newer driver versions force it
-  on anyway. The flag makes your choice visible.)
+- **`dist-kernel`:** your kernel is Gentoo's prebuilt one (a
+  "distribution kernel"). This flag builds the module against it and,
+  more importantly, rebuilds the module automatically every time the
+  kernel updates. Without it, the first kernel update boots with no
+  NVIDIA driver.
+- **Open module:** your RTX 5070 is a Blackwell GPU, and Blackwell only
+  works with NVIDIA's open kernel module. Current drivers always build the
+  open one (the old `kernel-open` flag is gone), so there's nothing to pick.
 - **The licence file:** this is the exception promised in 4.2. NVIDIA's
   licence isn't one of the groups you accept globally, so you accept it for
   this one package.
@@ -967,6 +987,8 @@ You should see: the sync finish, and `ls /var/db/repos/guru/gui-wm` listing
 ```sh
 mkdir -p /etc/portage/package.accept_keywords
 printf '%s\n' 'gui-wm/mangowm ~amd64' 'gui-libs/scenefx ~amd64' > /etc/portage/package.accept_keywords/mangowm
+mkdir -p /etc/portage/package.mask
+echo '>=gui-wm/mangowm-0.19.1' > /etc/portage/package.mask/mangowm
 emerge --pretend --verbose gui-wm/mangowm x11-wm/qtile
 ```
 
@@ -979,13 +1001,22 @@ mangowm and scenefx only have testing versions. These two lines accept
 testing for exactly those two packages. Everything else stays stable.
 `--pretend` shows what would be installed without doing it. Read the list:
 
-- mangowm pulls in `gui-libs/wlroots` **0.20**, and qtile pulls in **0.19**.
-  wlroots is **slotted** (shown as `:0.19` and `:0.20`), so both versions
-  install side by side.
+- Both pull in `gui-libs/wlroots` **0.20**. wlroots is **slotted** (shown
+  as `:0.20`): if a later version of one of them moves to a newer wlroots,
+  both versions install side by side instead of fighting.
 - The two packages are called `gui-wm/mangowm` and upstream `mangowm/mango`.
   An older name, `mangowc`, is gone.
 
-You should see: a plan with no red `masked` or `blocked` lines. If Portage
+**Why the mask:** GURU's checksum for mangowm 0.19.1 no longer matches
+the file GitHub serves. Upstream moved the tag after GURU recorded it, so
+Portage refuses the download with `Filesize does not match recorded size`.
+That's Portage protecting you. 0.19.0 still matches byte for byte, so the
+mask holds you on it. When GURU fixes the Manifest (check after an
+`emaint sync -r guru` with `emerge --pretend gui-wm/mangowm`), delete
+`/etc/portage/package.mask/mangowm` to move up.
+
+You should see: a plan with no red `masked` or `blocked` lines, and
+`gui-wm/mangowm-0.19.0` in it. If Portage
 asks you to change keywords or USE for something else, stop and ask rather
 than accepting its suggestion blindly.
 
@@ -993,17 +1024,18 @@ than accepting its suggestion blindly.
 
 **Runs in: Gentoo (root)**
 ```sh
-emerge --ask x11-wm/qtile gui-wm/mangowm gui-apps/foot
+emerge --ask x11-wm/qtile gui-wm/mangowm gui-apps/foot x11-misc/rofi
 ```
 
 qtile is a tiling window manager written and configured in Python. With
 the `wayland` USE flag (global, from 4.2) it also runs as a Wayland
 compositor. mangowm is a dwl-based compositor (dwl is a small wlroots
 compositor in C) with scenefx effects. foot is a light Wayland terminal,
-which both will need.
+which both will need. rofi is an app launcher, and mangowm's default
+config already has a key for it.
 
-You should see: all three merged, and `which qtile mango foot` printing
-three paths.
+You should see: all four merged, and `which qtile mango foot rofi`
+printing four paths.
 
 ### 6.5 Make sure they use the Intel GPU
 
@@ -1045,22 +1077,24 @@ window on Super+Enter. Quit with Super+Ctrl+Q.
 
 **Runs in: Gentoo (you)**
 ```sh
-mango -h
-ls /etc/mango /usr/share/mango 2>/dev/null
+grep -E '^bind=.*(spawn|quit|killclient)' /etc/mango/config.conf
 mango
 ```
 
-mangowm's docs don't list its default keys, so look before you leap:
+With no config of your own, mangowm reads the example it ships,
+`/etc/mango/config.conf`. The `grep` prints its launch and quit keys. In
+0.19.0 they are:
 
-- `mango -h` shows its options.
-- The `ls` finds the example config it ships. Open it with `less` and look
-  for the lines with `spawn` (launching a terminal) and `quit`.
+- **Alt+Enter** opens foot.
+- **Alt+Space** opens rofi, the app launcher.
+- **Alt+Q** closes a window.
+- **Super+M** quits back to the TTY.
 
 If you get stuck inside it, press **Ctrl+Alt+F2**, log in, and run
 `pkill mango`. That takes you back to the first TTY.
 
-You should see: mangowm start with an empty desktop, a terminal open with
-the bind you found, and a clean quit back to the TTY.
+You should see: mangowm start with an empty desktop, a foot window on
+Alt+Enter, and a clean quit back to the TTY on Super+M.
 
 Both compositors run with stock settings. The install is done, and making
 them yours is the rice project.
