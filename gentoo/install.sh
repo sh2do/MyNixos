@@ -30,6 +30,21 @@ link_home() {
         echo "linked $dst"
     done
 
+    # Scripts (forge-wall, ...) go one by one into ~/.local/bin, next to claude.
+    mkdir -p ~/.local/bin
+    for src in "$here"/home/.local/bin/*; do
+        dst=~/.local/bin/$(basename "$src")
+        [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ] && continue
+        [ -e "$dst" ] && mv "$dst" "$dst.bak-$stamp" && echo "backed up $dst"
+        ln -sf "$src" "$dst"
+        echo "linked $dst"
+    done
+
+    # Wallpapers and a first palette, so every config's colour include exists
+    # before the first session starts.
+    ~/.local/bin/forge-wall fetch || echo "wallpaper fetch failed; run forge-wall fetch later" >&2
+    ~/.local/bin/forge-wall init
+
     # tmux plugins: plain clones, loaded by run-shell in tmux.conf.
     plugins=~/.local/share/tmux/plugins
     mkdir -p "$plugins"

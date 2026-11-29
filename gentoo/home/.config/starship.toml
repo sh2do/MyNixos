@@ -1,48 +1,53 @@
-# Copied from NixOS (rice-wall/matugen output, wallpaper colours) until rice-wall runs on Gentoo.
+# Forge static fallback. fish sets STARSHIP_CONFIG to ~/.cache/forge/starship.toml
+# (rendered by forge-wall/matugen from ~/.config/matugen/templates/starship.toml)
+# when that exists; keep the two in step.
 add_newline = true
 format = """
-$directory$git_branch$git_status$nix_shell$python$rust$nodejs$cmd_duration
+$directory$git_branch$git_status$python$rust$nodejs$cmd_duration$status
 $character"""
 
 [directory]
-style = "bold #ffb3b3"
+style = "bold #e8742a"
+read_only_style = "#e0584a"
 truncation_length = 3
 truncate_to_repo = true
 read_only = " 󰌾"
 
 [git_branch]
 format = "on [$symbol$branch]($style) "
-symbol = " "
-style = "#e7c353"
+symbol = " "
+style = "#c9a227"
 
 [git_status]
 format = '([\[$all_status$ahead_behind\]]($style) )'
-style = "#ffb4ab"
-
-[nix_shell]
-format = 'via [❄ $state( \($name\))]($style) '
-style = "#f2b8b8"
+style = "#7a8fa6"
 
 [python]
 format = "via [$symbol$version]($style) "
-symbol = " "
-style = "#f2b8b8"
+symbol = " "
+style = "#7a8fa6"
 
 [rust]
 format = "via [$symbol$version]($style) "
 symbol = "󱘗 "
-style = "#f2b8b8"
+style = "#7a8fa6"
 
 [nodejs]
 format = "via [$symbol$version]($style) "
-symbol = " "
-style = "#f2b8b8"
+symbol = " "
+style = "#7a8fa6"
 
 [cmd_duration]
 format = "took [$duration]($style) "
-style = "#a28b8b"
+style = "#a89c8c"
+
+[status]
+disabled = false
+format = "[$symbol$status]($style) "
+symbol = "✗ "
+style = "#e0584a"
 
 [character]
-success_symbol = "[❯](#ffb3b3)"
-error_symbol = "[❯](#ffb4ab)"
-vimcmd_symbol = "[❮](#e7c353)"
+success_symbol = "[❯](#e8742a)"
+error_symbol = "[❯](#e0584a)"
+vimcmd_symbol = "[❮](#c9a227)"

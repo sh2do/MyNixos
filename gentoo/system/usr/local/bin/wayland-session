@@ -31,6 +31,10 @@ fi
 intel=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-card 2>/dev/null)
 [ -n "$intel" ] && [ -e "$intel" ] && export WLR_DRM_DEVICES="$intel"
 
+# Colour files must exist before mako starts (it refuses a missing
+# include) and before mango loads, so it watches ~/.cache/forge for recolours.
+[ -d "$HOME/.cache/forge" ] || "$HOME/.local/bin/forge-wall" init || true
+
 mkdir -p "$HOME/.local/state"
 log="$HOME/.local/state/$name.log"
 [ -f "$log" ] && mv -f "$log" "$log.old"

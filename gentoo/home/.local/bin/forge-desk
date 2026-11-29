@@ -1,0 +1,51 @@
+#!/bin/sh
+# forge-desk: mango's minimal desk, the rs-yambar bar and rs-wwidget widgets,
+# coloured from ~/.cache/forge (forge-wall/matugen).
+#
+#   forge-desk start     start whatever isn't running (mango autostart)
+#   forge-desk restart   restart both, e.g. after a recolour
+#   forge-desk stop
+#
+# Does nothing outside mango, so forge-wall can call it from qtile too.
+cache=$HOME/.cache/forge
+bar_cfg=$cache/rs-yambar.toml
+widget_cfg=$cache/rs-wwidget.toml
+
+pgrep -x -u "$(id -u)" mango >/dev/null || exit 0
+
+# rs-yambar needs the output name for its workspace module.
+render_bar() {
+  out=$(mmsg get all-monitors 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    m = json.load(sys.stdin)
+    print(m[0]["name"])
+except Exception:
+    pass' 2>/dev/null)
+  sed "s/@OUTPUT@/${out:-${FORGE_OUTPUT:-eDP-1}}/g" "$bar_cfg.in" > "$bar_cfg.tmp" && mv -f "$bar_cfg.tmp" "$bar_cfg"
+}
+
+start_bar() {
+  pgrep -x -u "$(id -u)" rs-yambar >/dev/null && return
+  render_bar
+  setsid -f rs-yambar -c "$bar_cfg" >"$HOME/.local/state/rs-yambar.log" 2>&1
+}
+
+case ${1:-start} in
+  start)
+    start_bar
+    rs-wwidget --config "$widget_cfg" start >/dev/null 2>&1
+    ;;
+  restart)
+    pkill -x -u "$(id -u)" rs-yambar
+    for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x -u "$(id -u)" rs-yambar >/dev/null || break; sleep 0.1; done
+    start_bar
+    rs-wwidget --config "$widget_cfg" restart >/dev/null 2>&1
+    ;;
+  stop)
+    pkill -x -u "$(id -u)" rs-yambar
+    rs-wwidget --config "$widget_cfg" stop >/dev/null 2>&1
+    ;;
+  *) echo "usage: forge-desk {start|restart|stop}" >&2; exit 2 ;;
+esac
+exit 0

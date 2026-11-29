@@ -1,0 +1,70 @@
+# matugen config used by forge-wall (gentoo/home/.local/bin/forge-wall).
+# Everything is written under ~/.cache/forge: ~/.config entries are links into
+# the repo, so generated files must not land there. Each app's config includes
+# its file from the cache (see the templates' headers).
+
+# Forge accents. ember/brass/steel keep their identity (no blend); the terminal
+# colours are blended toward the palette so they sit in it.
+[config.custom_colors]
+ember = { color = "#e8742a", blend = false }
+brass = { color = "#c9a227", blend = false }
+steel = { color = "#7a8fa6", blend = false }
+red = { color = "#e0584a", blend = true }
+green = { color = "#9bbf6a", blend = true }
+yellow = { color = "#e8b04a", blend = true }
+blue = { color = "#7a9ec2", blend = true }
+magenta = { color = "#c27a9e", blend = true }
+cyan = { color = "#6ab0a8", blend = true }
+
+[templates.colors-json]
+input_path = "~/.config/matugen/templates/colors.json"
+output_path = "~/.cache/forge/colors.json"
+
+[templates.qtile]
+input_path = "~/.config/matugen/templates/qtile-colors.py"
+output_path = "~/.cache/forge/qtile_colors.py"
+post_hook = "pgrep -x -u $(id -u) qtile >/dev/null && qtile cmd-obj -o cmd -f reload_config >/dev/null 2>&1 || true"
+
+[templates.mango]
+input_path = "~/.config/matugen/templates/mango-colors.conf"
+output_path = "~/.cache/forge/mango-colors.conf"
+
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty-colors.conf"
+output_path = "~/.cache/forge/kitty-colors.conf"
+post_hook = "pkill -USR1 -x kitty || true"
+
+[templates.foot]
+input_path = "~/.config/matugen/templates/foot-colors.ini"
+output_path = "~/.cache/forge/foot-colors.ini"
+
+[templates.rofi]
+input_path = "~/.config/matugen/templates/colors.rasi"
+output_path = "~/.cache/forge/colors.rasi"
+
+[templates.starship]
+input_path = "~/.config/matugen/templates/starship.toml"
+output_path = "~/.cache/forge/starship.toml"
+
+[templates.mako]
+input_path = "~/.config/matugen/templates/mako-colors"
+output_path = "~/.cache/forge/mako-colors"
+post_hook = "makoctl reload 2>/dev/null || true"
+
+[templates.gtk3]
+input_path = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-3.0/gtk.css"
+
+[templates.gtk4]
+input_path = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-4.0/gtk.css"
+
+# mango's desk: rs-yambar (bar) and rs-wwidget (widgets). Neither reloads its
+# config, so forge-wall runs forge-desk restart after matugen (only acts while mango runs).
+[templates.rs-yambar]
+input_path = "~/.config/matugen/templates/rs-yambar.toml"
+output_path = "~/.cache/forge/rs-yambar.toml.in"
+
+[templates.rs-wwidget]
+input_path = "~/.config/matugen/templates/rs-wwidget.toml"
+output_path = "~/.cache/forge/rs-wwidget.toml"

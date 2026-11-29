@@ -1,7 +1,7 @@
 # Gentoo rice — design
 
 Date: 2026-11-29
-Status: draft, identity to pick (see Identity)
+Status: identity picked (Forge, minimal); phase 1 in progress
 
 ## Intent
 
@@ -18,7 +18,8 @@ Decided:
   `~/.config` entries to `gentoo/home/.config` and copies `gentoo/system`
   into `/` (with `--system`). The repo is cloned on Gentoo at `~/MyNixos`.
 - **Two bars, two personalities.** qtile keeps its own Python bar; mango gets
-  a Quickshell shell. They share the palette engine, the menus and the lock.
+  rs-yambar and rs-wwidget desktop widgets (flat, minimal). They share the
+  palette engine, the menus and the lock.
 
 ## Where it starts (done)
 
@@ -33,20 +34,19 @@ Decided:
 
 ## Identity
 
-Three directions. Pick one before phase 1; the phases don't change, only
-the palette, fonts and motifs.
+**Forge, kept minimal.** Picked 2026-11-29 over Savanna dusk and Phosphor.
 
-1. **Forge (recommended).** Gentoo compiles everything, so the desktop is a
-   workshop. Charcoal and soot with ember orange, brass and a cool steel
-   accent. Motifs: embers that glow with CPU load, a furnace that lights while
-   `emerge` runs, sparks on notifications, a quench-hiss for errors.
-   It's the only one that ties the look to something Gentoo actually does.
-2. **Savanna dusk.** Nairobi's golden hour: amber sky, acacia silhouettes,
-   red earth. The sky follows the real sun (sunrise/sunset from the existing
-   Open-Meteo weather code), dusk deepens through the evening.
-3. **Phosphor.** A CRT terminal: amber or green on black, monospace
-   everywhere, scanlines on the lock, ASCII art fastfetch. Cheapest to build,
-   least to animate.
+- **Palette:** charcoal and soot surfaces, ember orange (`#e8742a`) as the hot
+  accent, brass (`#c9a227`) for secondary highlights, steel (`#7a8fa6`) as the
+  cool counterpoint, warm ash-white text.
+- **Minimal, not over the top.** No furnace animations, sparks or sounds. The
+  identity is the palette, the type and the wallpapers. Widgets earn their
+  place by doing something useful.
+- **Wallpapers:** curated, calm and graphic: lots of dark negative space with
+  one warm accent, rather than busy fire photos.
+- **Reference for mango:** [fxmfxmfx/mango-dotfiles](https://github.com/fxmfxmfx/mango-dotfiles)
+  (MIT, also mango on Gentoo): flat panels, square corners, a bitmap VGA font,
+  a thin text bar and draggable desktop widgets.
 
 ## Shape
 
@@ -97,7 +97,7 @@ qtile's bar is Python, so this is where the custom widgets go.
 - Widgets written in Python, in `gentoo/home/.config/qtile/widgets/`:
   - **emerge**: shows "14/78 kitty" while Portage builds, from
     `/var/log/emerge.log` (readable by the `portage` group), idle otherwise.
-  - **heat**: CPU load and temperature as the identity's motif (embers).
+  - **heat**: CPU load and temperature, plain text that turns ember when hot.
   - **gpu**: whether the NVIDIA card is awake (runtime PM state), plus
     `nvidia-smi` load when it is.
   - volume, battery, network, clock, matching the palette.
@@ -105,17 +105,26 @@ qtile's bar is Python, so this is where the custom widgets go.
 - Done when: the bar shows a live emerge build, and nothing in it polls
   faster than it needs to.
 
-### Phase 3 — mango: the showroom
+### Phase 3 — mango: the flat desk
 
-The eye-candy side: scenefx blur, shadows, rounded corners, Quickshell.
+Minimal and flat, after fxmfxmfx/mango-dotfiles, but in Forge colours and
+from our own palette engine. Their tools are MIT and built for mango:
 
-- `Compositor.qml` talking to mango through `mmsg` (tags, focused window,
-  layout). It is the only file that knows about mango, like `Niri.qml` on
-  NixOS.
-- A new Quickshell bar in the identity's style (not the koi bar), an OSD for
-  volume and brightness, and notification cards (replacing mako on mango).
-- Retire waybar.
-- Done when: mango runs with Quickshell only and idles under ~2% CPU.
+- **Bar:** [rs-yambar](https://github.com/fxmfxmfx/rs-yambar), a small Rust
+  layer-shell bar with `mango-workspaces`, clock, cpu, memory, network and
+  pulse modules. It has no battery module, so battery is a `script` module.
+  Its config is a matugen template (`~/.cache/forge/rs-yambar.toml`).
+- **Widgets:** [rs-wwidget](https://github.com/fxmfxmfx/rs-wwidget): clock,
+  calendar and system cards you drag by their title bar (16 px grid). They
+  repaint only when something changes and poll every 5 s. Its `[colors]`
+  come from a matugen template.
+- **Look:** square corners, 1–2 px borders, small gaps, no blur or heavy
+  shadows; the MxPlus IBM VGA 8x16 font on the bar, widgets and terminal.
+- Both built from source with cargo (Rust 1.99 is installed) into
+  `~/.local/bin`, pinned to a commit.
+- Retire waybar. mako stays, restyled flat.
+- Done when: mango runs with rs-yambar and rs-wwidget, both recolour on a
+  wallpaper change, and the desktop idles under ~1% CPU.
 
 ### Phase 4 — Shared pieces
 
@@ -128,8 +137,8 @@ The eye-candy side: scenefx blur, shadows, rounded corners, Quickshell.
 
 ### Phase 5 — Later
 
-- Port the weather and season layer if the identity uses it (Savanna would).
-- Sounds made with sox at build time, as on NixOS.
+- More rs-wwidget panels if they're useful (weather from Open-Meteo, an
+  emerge-progress card).
 - Recovery and snapshots stay in project 3.
 
 ## Constraints
@@ -144,7 +153,6 @@ The eye-candy side: scenefx blur, shadows, rounded corners, Quickshell.
 
 ## Open questions
 
-- Which identity?
 - Should qtile and mango share the wallpaper, or each have its own rotation?
 - Keep tuigreet, or build a themed greeter (a Quickshell greeter under
   greetd) once the lock exists?

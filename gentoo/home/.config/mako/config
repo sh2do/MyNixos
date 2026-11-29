@@ -1,0 +1,17 @@
+# mako (1.11) notifications, Forge look. Colours: the static values here are the
+# fallback; the include then loads the ones forge-wall (matugen) writes.
+# NOTE: mako treats a missing include as a config error and refuses to start
+# (makoctl reload keeps the old config), so forge-wall must have created
+# ~/.cache/forge/mako-colors first. The include must stay before any [section].
+font=JetBrains Mono 11
+border-radius=8
+border-size=2
+padding=10
+margin=12
+default-timeout=5000
+background-color=#1d1a17f0
+text-color=#e8dccb
+border-color=#7a8fa6
+progress-color=over #4a2c18
+
+include=~/.cache/forge/mako-colors

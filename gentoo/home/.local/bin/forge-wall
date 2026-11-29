@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# forge-wall: owns the current wallpaper and recolours the Forge desktop from it.
+# Gentoo port of rice-wall (modules/theme/rice-wall.sh).
+#
+#   forge-wall init        set colours for the current wallpaper (or the seed if none); no awww
+#   forge-wall restore     show the current wallpaper again (session start) and recolour
+#   forge-wall next        show the next wallpaper in the rotation
+#   forge-wall set PATH    show PATH (FORGE_TRANSITION=grow grows it in from the centre)
+#   forge-wall pick        choose one with rofi (rotation and saved)
+#   forge-wall current     print the current wallpaper path
+#   forge-wall rotate      run forever, `next` every FORGE_ROTATE_MIN minutes (default 45)
+#   forge-wall fetch       download gentoo/wallpapers.txt into the wallpaper dirs, checking hashes
+#
+# Colours come from matugen, which writes every file in its config (all under
+# ~/.cache/forge). Forge stays a forge: if a wallpaper's palette comes out cold
+# or grey, the colours are made from the ember seed instead and only the
+# picture changes. If matugen fails, the old colours stay.
+
+state_dir=${FORGE_STATE_DIR:-$HOME/.cache/forge}
+wall_root=${FORGE_WALL_DIR:-$HOME/.local/share/wallpapers/forge}
+matugen_config=${FORGE_MATUGEN_CONFIG:-$HOME/.config/matugen/config.toml}
+seed=${FORGE_SEED:-#e8742a}
+current_file=$state_dir/current
+repo_gentoo=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
+wall_list=${FORGE_WALL_LIST:-$repo_gentoo/wallpapers.txt}
+
+die() {
+  echo "forge-wall: $*" >&2
+  exit 1
+}
+
+walls_in() {
+  find -L "$wall_root/$1" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort
+}
+
+current() {
+  [ -s "$current_file" ] && cat "$current_file"
+}
+
+# Is the scheme matugen would make from this image warm enough to be Forge?
+# Warm = hue of the primary in the ember-to-brass band, with some saturation.
+is_warm() {
+  matugen image "$1" -t scheme-content --prefer saturation -m dark --dry-run --json hex -c "$matugen_config" 2>/dev/null |
+    python3 -I -c '
+import colorsys, json, sys
+c = json.load(sys.stdin)["colors"]["primary"]["dark"]["color"].lstrip("#")
+r, g, b = (int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
+h, l, s = colorsys.rgb_to_hls(r, g, b)
+h *= 360
+sys.exit(0 if (h <= 55 or h >= 345) and s >= 0.25 else 1)
+'
+}
+
+recolour() {
+  mkdir -p "$state_dir"
+  local wall=${1:-} ok=0
+  if [ -n "$wall" ] && is_warm "$wall"; then
+    matugen image "$wall" -t scheme-content --prefer saturation -m dark -c "$matugen_config" >/dev/null && ok=1
+    echo image > "$state_dir/source"
+  else
+    matugen color hex "$seed" -t scheme-tonal-spot -m dark -c "$matugen_config" >/dev/null && ok=1
+    echo seed > "$state_dir/source"
+  fi
+  if [ "$ok" = 1 ]; then
+    # mango's bar and widgets can't reload their config; restart them (no-op outside mango).
+    forge-desk restart || true
+  else
+    echo "forge-wall: matugen failed, keeping previous colours" >&2
+  fi
+}
+
+show() {
+  local wall=$1
+  [ -f "$wall" ] || die "no such wallpaper: $wall"
+  mkdir -p "$state_dir"
+  echo "$wall" > "$current_file"
+  local transition=(--transition-type fade --transition-duration 1.2)
+  if [ "${FORGE_TRANSITION:-}" = grow ]; then
+    transition=(--transition-type grow --transition-pos center --transition-duration 1.4)
+  elif [ "${FORGE_TRANSITION:-}" = none ]; then
+    transition=(--transition-type none)
+  fi
+  awww img "$wall" "${transition[@]}" --resize crop ||
+    echo "forge-wall: awww failed (is awww-daemon running?)" >&2
+  recolour "$wall"
+}
+
+next() {
+  local now first="" found=0 wall
+  now=$(current || true)
+  while IFS= read -r wall; do
+    [ -z "$first" ] && first=$wall
+    if [ "$found" = 1 ]; then
+      show "$wall"
+      return
+    fi
+    [ "$wall" = "$now" ] && found=1
+  done < <(walls_in rotation)
+  [ -n "$first" ] || die "no wallpapers in $wall_root/rotation (run forge-wall fetch)"
+  show "$first"
+}
+
+init() {
+  local wall
+  wall=$(current || true)
+  if [ -z "$wall" ] || [ ! -f "$wall" ]; then
+    wall=$(walls_in rotation | head -n 1)
+    if [ -n "$wall" ]; then
+      mkdir -p "$state_dir"
+      echo "$wall" > "$current_file"
+    fi
+  fi
+  recolour "$wall"
+}
+
+restore() {
+  local wall
+  wall=$(current || true)
+  [ -n "$wall" ] && [ -f "$wall" ] || wall=$(walls_in rotation | head -n 1)
+  if [ -n "$wall" ]; then
+    FORGE_TRANSITION=none show "$wall"
+  else
+    recolour ""
+  fi
+}
+
+pick() {
+  local choice
+  choice=$({ walls_in rotation; walls_in saved; } | sed "s|^$wall_root/||" |
+    rofi -dmenu -i -p wallpaper) || exit 0
+  [ -n "$choice" ] && show "$wall_root/$choice"
+}
+
+rotate() {
+  local minutes=${FORGE_ROTATE_MIN:-45}
+  while sleep "$((minutes * 60))"; do
+    next || true
+  done
+}
+
+fetch() {
+  [ -f "$wall_list" ] || die "no list at $wall_list"
+  local section name hash rest dir url got
+  while read -r section name hash rest; do
+    case $section in rotation | saved) ;; *) continue ;; esac
+    dir=$wall_root/$section
+    mkdir -p "$dir"
+    if [ -f "$dir/$name" ] && echo "$hash  $dir/$name" | sha256sum -c --status; then
+      continue
+    fi
+    local id=${name#wallhaven-}
+    url="https://w.wallhaven.cc/full/${id:0:2}/$name"
+    echo "fetching $name ($rest)"
+    curl -fsSL --retry 3 -o "$dir/$name.part" "$url" || { echo "forge-wall: download failed: $url" >&2; rm -f "$dir/$name.part"; continue; }
+    got=$(sha256sum "$dir/$name.part" | cut -d' ' -f1)
+    if [ "$got" != "$hash" ]; then
+      echo "forge-wall: hash mismatch for $name (got $got), not keeping it" >&2
+      rm -f "$dir/$name.part"
+      continue
+    fi
+    mv -f "$dir/$name.part" "$dir/$name"
+  done < <(grep -v '^[[:space:]]*#' "$wall_list")
+}
+
+case ${1:-} in
+  init) init ;;
+  restore) restore ;;
+  next) next ;;
+  set) show "${2:?usage: forge-wall set PATH}" ;;
+  pick) pick ;;
+  current) current || die "no wallpaper set" ;;
+  rotate) rotate ;;
+  fetch) fetch ;;
+  *)
+    echo "usage: forge-wall {init|restore|next|set PATH|pick|current|rotate|fetch}" >&2
+    exit 2
+    ;;
+esac

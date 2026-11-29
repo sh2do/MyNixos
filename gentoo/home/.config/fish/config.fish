@@ -29,6 +29,9 @@ if status is-interactive
     alias cat bat
 
     # Tools
+    # forge-wall (matugen) writes a wallpaper-coloured starship config; the
+    # static Forge one in ~/.config/starship.toml is the fallback.
+    test -f ~/.cache/forge/starship.toml; and set -gx STARSHIP_CONFIG ~/.cache/forge/starship.toml
     command -q starship; and starship init fish | source
     command -q zoxide; and zoxide init fish | source
     command -q direnv; and direnv hook fish | source

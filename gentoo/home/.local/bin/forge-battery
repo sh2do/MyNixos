@@ -1,0 +1,21 @@
+#!/bin/sh
+# Battery for rs-yambar (it has no battery module): one JSON line per change,
+# {"icon": ..., "text": "87%"}, from /sys. Checked every 20 s.
+last=
+while :; do
+  bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n 1)
+  if [ -n "$bat" ]; then
+    cap=$(cat "$bat/capacity" 2>/dev/null || echo 0)
+    status=$(cat "$bat/status" 2>/dev/null)
+    case $status in
+      Charging) icon="󰂄" ;;
+      Full | "Not charging") icon="󰁹" ;;
+      *) if [ "$cap" -le 15 ]; then icon="󰂃"; elif [ "$cap" -le 50 ]; then icon="󰁾"; else icon="󰂀"; fi ;;
+    esac
+    line=$(printf '{"icon":"%s","text":"%s%%"}' "$icon" "$cap")
+  else
+    line='{"icon":"󰚥","text":"AC"}'
+  fi
+  [ "$line" != "$last" ] && { echo "$line"; last=$line; }
+  sleep 20
+done

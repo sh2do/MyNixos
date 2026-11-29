@@ -2,6 +2,7 @@
 # Keybinds follow the NixOS niri/Umbriel set (sh2do/MyNixos modules/umbriel/binds.nix)
 # so muscle memory carries over. The stock config is in config.py.default-bak.
 
+import importlib.util
 import os
 import subprocess
 
@@ -41,6 +42,8 @@ keys = [
     Key([mod, "shift"], "n", tui("nmtui"), desc="Wi-Fi (nmtui)"),
     Key([mod], "a", tui("pulsemixer"), desc="Audio mixer"),
     Key([mod, "mod1"], "l", lazy.spawn("swaylock -f -c 000000"), desc="Lock"),
+    Key([mod, "mod1"], "w", lazy.spawn("forge-wall next"), desc="Next wallpaper"),
+    Key([mod, "control"], "w", lazy.spawn("forge-wall pick"), desc="Pick wallpaper"),
 
     # Windows
     Key([mod], "q", lazy.window.kill(), desc="Close window"),
@@ -114,11 +117,38 @@ for g in groups:
             desc=f"Move window to {g.name} and follow"),
     ]
 
-colors = {"bg": "#1e1e2e", "fg": "#cdd6f4", "accent": "#89b4fa", "dim": "#585b70", "urgent": "#f38ba8"}
+# Forge palette. forge-wall (matugen) writes ~/.cache/forge/qtile_colors.py from
+# the wallpaper and reloads qtile; until then (or if it is broken) use the static
+# Forge colours below. Both define the same keys.
+FORGE_COLORS = {
+    "bg": "#141210", "bg_alt": "#1d1a17", "bg_high": "#2a2622",
+    "fg": "#e8dccb", "fg_dim": "#a89c8c", "outline": "#3a3530",
+    "accent": "#e8742a", "ember": "#e8742a", "brass": "#c9a227", "steel": "#7a8fa6",
+    "urgent": "#e0584a",
+    "red": "#e0584a", "green": "#9bbf6a", "yellow": "#e8b04a",
+    "blue": "#7a9ec2", "magenta": "#c27a9e", "cyan": "#6ab0a8",
+}
 
-layout_theme = dict(border_width=2, margin=8, border_focus=colors["accent"], border_normal=colors["dim"])
+
+def load_colors():
+    colors = dict(FORGE_COLORS)
+    path = os.path.expanduser("~/.cache/forge/qtile_colors.py")
+    try:
+        spec = importlib.util.spec_from_file_location("forge_qtile_colors", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        colors.update({k: v for k, v in module.colors.items() if k in colors})
+    except Exception:
+        pass
+    return colors
+
+
+colors = load_colors()
+
+layout_theme = dict(border_width=2, margin=8, border_focus=colors["ember"], border_normal=colors["outline"])
 layouts = [
-    layout.Columns(**layout_theme, border_focus_stack=colors["accent"], insert_position=1),
+    layout.Columns(**layout_theme, border_focus_stack=colors["brass"], border_normal_stack=colors["outline"],
+                   insert_position=1),
     layout.MonadTall(**layout_theme),
     layout.Max(margin=8),
 ]
@@ -129,10 +159,12 @@ extension_defaults = widget_defaults.copy()
 
 def bar_widgets():
     return [
-        widget.GroupBox(highlight_method="line", this_current_screen_border=colors["accent"],
-                        active=colors["fg"], inactive=colors["dim"], urgent_border=colors["urgent"],
-                        hide_unused=False, disable_drag=True),
-        widget.CurrentLayout(foreground=colors["dim"]),
+        widget.GroupBox(highlight_method="line", highlight_color=[colors["bg_high"], colors["bg_high"]],
+                        this_current_screen_border=colors["ember"], this_screen_border=colors["steel"],
+                        other_current_screen_border=colors["steel"], other_screen_border=colors["outline"],
+                        active=colors["fg"], inactive=colors["fg_dim"], urgent_border=colors["urgent"],
+                        urgent_text=colors["urgent"], hide_unused=False, disable_drag=True),
+        widget.CurrentLayout(foreground=colors["steel"]),
         widget.Prompt(),
         widget.WindowName(max_chars=80),
         widget.Chord(),
@@ -141,7 +173,7 @@ def bar_widgets():
             shell=True, update_interval=2),
         widget.Battery(format="bat {percent:2.0%}{char}", charge_char="+", discharge_char="",
                        full_char="", update_interval=30),
-        widget.Clock(format="%a %d %b  %H:%M"),
+        widget.Clock(format="%a %d %b  %H:%M", foreground=colors["brass"]),
     ]
 
 
@@ -162,7 +194,7 @@ bring_front_click = False
 floats_kept_above = True
 cursor_warp = False
 floating_layout = layout.Floating(
-    border_width=2, border_focus=colors["accent"], border_normal=colors["dim"],
+    border_width=2, border_focus=colors["ember"], border_normal=colors["outline"],
     float_rules=[
         *layout.Floating.default_float_rules,
         Match(wm_class="pavucontrol"),
