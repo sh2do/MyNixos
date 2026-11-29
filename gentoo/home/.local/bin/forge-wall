@@ -62,12 +62,7 @@ recolour() {
     matugen color hex "$seed" -t scheme-tonal-spot -m dark -c "$matugen_config" >/dev/null && ok=1
     echo seed > "$state_dir/source"
   fi
-  if [ "$ok" = 1 ]; then
-    # mango's bar and widgets can't reload their config; restart them (no-op outside mango).
-    forge-desk restart || true
-  else
-    echo "forge-wall: matugen failed, keeping previous colours" >&2
-  fi
+  [ "$ok" = 1 ] || echo "forge-wall: matugen failed, keeping previous colours" >&2
 }
 
 show() {

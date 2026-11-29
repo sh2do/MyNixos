@@ -66,26 +66,21 @@ install_system() {
         install -D -m "$(stat -c %a "$f")" "$f" "$dst"
         echo "installed $dst"
     done
+
     # The login screen runs as the greetd user, which can't read your home:
-    # give it the bitmap font and its wallpaper (from build-tools.sh and forge-wall fetch).
+    # give it its wallpaper (from forge-wall fetch).
     user=${SUDO_USER:-${FORGE_USER:-}}
     home=$( [ -n "$user" ] && getent passwd "$user" | cut -d: -f6 )
     if [ -n "$home" ]; then
         # qtile's emerge widget reads /var/log/emerge.log (root:portage 0660).
         id -nG "$user" | grep -qw portage || { gpasswd -a "$user" portage >/dev/null && echo "added $user to portage"; }
-        wall=$home/.local/share/wallpapers/forge/rotation/wallhaven-1pd22w.png
+        wall=$home/.local/share/wallpapers/forge/rotation/wallhaven-mdjrqy.jpg
         if [ -f "$wall" ]; then
-            install -D -m 644 "$wall" /usr/share/backgrounds/forge/greeter.png
-            echo "installed /usr/share/backgrounds/forge/greeter.png"
-        fi
-        if [ -d "$home/.local/share/fonts/mxplus" ]; then
-            install -d /usr/local/share/fonts/mxplus
-            install -m 644 "$home"/.local/share/fonts/mxplus/*.ttf /usr/local/share/fonts/mxplus/
-            fc-cache -f /usr/local/share/fonts/mxplus >/dev/null
-            echo "installed the MxPlus font for the login screen"
+            install -D -m 644 "$wall" /usr/share/backgrounds/forge/greeter.jpg
+            echo "installed /usr/share/backgrounds/forge/greeter.jpg"
         fi
     else
-        echo "run with sudo (or FORGE_USER=name) to copy the login screen's font and wallpaper" >&2
+        echo "run with sudo (or FORGE_USER=name) to copy the login screen's wallpaper" >&2
     fi
 
     echo

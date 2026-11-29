@@ -1,35 +1,34 @@
-/* gtkgreet, Forge: flat card on the prism wallpaper, square corners, bitmap font.
-   Static colours (the greeter runs before login, so ~/.cache/forge isn't readable). */
+/* gtkgreet, Forge: a muted card over a calm wallpaper, matching the desktop's
+   widgets. Static colours (the greeter runs before login, so ~/.cache/forge
+   isn't readable). */
 window {
-  background-image: url("file:///usr/share/backgrounds/forge/greeter.png");
+  background-image: url("file:///usr/share/backgrounds/forge/greeter.jpg");
   background-size: cover;
   background-position: center;
-  background-color: #141210;
-  font-family: "MxPlus IBM VGA 8x16 MidTilde", "JetBrains Mono", monospace;
-  font-size: 16px;
-  color: #e8dccb;
+  background-color: #161514;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: #d9d3cb;
 }
 box#body {
-  background-color: rgba(20, 18, 16, 0.94);
-  border: 2px solid #3a3530;
-  border-left: 4px solid #e8742a;
-  border-radius: 0;
-  padding: 32px 40px;
+  background-color: rgba(28, 27, 25, 0.92);
+  border: 1px solid #3b3834;
+  border-radius: 12px;
+  padding: 28px 36px;
 }
 #clock {
-  font-size: 48px;
-  color: #e8742a;
-  margin-bottom: 12px;
+  font-size: 40px;
+  color: #d9d3cb;
+  margin-bottom: 10px;
 }
-label { color: #a89c8c; }
+label { color: #9a948c; }
 entry, combobox button, button {
-  background: #1d1a17;
-  color: #e8dccb;
-  border: 1px solid #3a3530;
-  border-radius: 0;
+  background: #22211f;
+  color: #d9d3cb;
+  border: 1px solid #3b3834;
+  border-radius: 8px;
   box-shadow: none;
   padding: 6px 10px;
 }
-entry:focus { border-color: #c9a227; }
-button:hover, combobox button:hover { border-color: #e8742a; color: #e8742a; }
-button.suggested-action, button:focus { border-color: #e8742a; }
+entry:focus { border-color: #c98a5a; }
+button:hover, combobox button:hover { border-color: #c98a5a; color: #e0b089; }

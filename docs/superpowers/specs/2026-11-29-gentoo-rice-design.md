@@ -17,9 +17,9 @@ Decided:
 - **Configs live in this repo** under `gentoo/`. `gentoo/install.sh` links
   `~/.config` entries to `gentoo/home/.config` and copies `gentoo/system`
   into `/` (with `--system`). The repo is cloned on Gentoo at `~/MyNixos`.
-- **Two bars, two personalities.** qtile keeps its own Python bar; mango gets
-  rs-yambar and rs-wwidget desktop widgets (flat, minimal). They share the
-  palette engine, the menus and the lock.
+- **Two bars, one shell.** qtile keeps its own Python bar; mango gets a bar
+  from our Quickshell shell, and both get its desktop widgets and music card.
+  They share the palette engine, the menus and the lock.
 
 ## Where it starts (done)
 
@@ -44,9 +44,30 @@ Decided:
   place by doing something useful.
 - **Wallpapers:** curated, calm and graphic: lots of dark negative space with
   one warm accent, rather than busy fire photos.
-- **Reference for mango:** [fxmfxmfx/mango-dotfiles](https://github.com/fxmfxmfx/mango-dotfiles)
-  (MIT, also mango on Gentoo): flat panels, square corners, a bitmap VGA font,
-  a thin text bar and draggable desktop widgets.
+- **Our own design, muted.** (2026-11-29: an earlier pass borrowed another
+  rice's bar, widgets and font; all of that was removed.) Greys do most of the
+  work; ember appears only where something is active, playing or hot. Brass
+  and steel are rare secondary marks.
+
+## Design language
+
+- **Type:** JetBrains Mono everywhere (bar, widgets, terminals, greeter), with
+  Symbols Nerd Font for icons. Numbers tabular. Sizes: 11 px labels, 13 px
+  body, 22–40 px for the one big number on a card (time, temperature).
+- **Surfaces:** cards and the bar use `surface_container` at ~92% opacity,
+  1 px `outline_variant` border, 12 px radius on cards, 10 px on windows.
+  No blur, no glow, no gradients. A card's title is a small lowercase label in
+  `on_surface_variant`, top-left; there are no title bars or handles.
+- **Colour use:** text `on_surface`, secondary text `on_surface_variant`,
+  separators and empty states `outline_variant`. Ember (`ember_source`) marks
+  "live": the focused workspace, the playing track's progress, a hot sensor.
+  Nothing else is coloured.
+- **Motion:** 150–200 ms ease-out on show/hide and value changes only. Nothing
+  animates while idle.
+- **Behaviour:** every widget is useful at a glance and clickable for the
+  obvious action (play/pause, open the mixer, open the calendar app).
+  Everything reads `~/.cache/forge/colors.json` live, so a wallpaper change
+  recolours it without a restart.
 
 ## Shape
 
@@ -105,26 +126,41 @@ qtile's bar is Python, so this is where the custom widgets go.
 - Done when: the bar shows a live emerge build, and nothing in it polls
   faster than it needs to.
 
-### Phase 3 — mango: the flat desk
+### Phase 3 — the Forge shell (Quickshell)
 
-Minimal and flat, after fxmfxmfx/mango-dotfiles, but in Forge colours and
-from our own palette engine. Their tools are MIT and built for mango:
+One Quickshell config, `~/.config/quickshell/forge`, started in both sessions
+(`qs -c forge`). Written from scratch for this rice.
 
-- **Bar:** [rs-yambar](https://github.com/fxmfxmfx/rs-yambar), a small Rust
-  layer-shell bar with `mango-workspaces`, clock, cpu, memory, network and
-  pulse modules. It has no battery module, so battery is a `script` module.
-  Its config is a matugen template (`~/.cache/forge/rs-yambar.toml`).
-- **Widgets:** [rs-wwidget](https://github.com/fxmfxmfx/rs-wwidget): clock,
-  calendar and system cards you drag by their title bar (16 px grid). They
-  repaint only when something changes and poll every 5 s. Its `[colors]`
-  come from a matugen template.
-- **Look:** square corners, 1–2 px borders, small gaps, no blur or heavy
-  shadows; the MxPlus IBM VGA 8x16 font on the bar, widgets and terminal.
-- Both built from source with cargo (Rust 1.99 is installed) into
-  `~/.local/bin`, pinned to a commit.
-- Retire waybar. mako stays, restyled flat.
-- Done when: mango runs with rs-yambar and rs-wwidget, both recolour on a
-  wallpaper change, and the desktop idles under ~1% CPU.
+- **Bar (mango only; qtile keeps its Python bar).** 32 px, top, full width,
+  inset 6 px from the edges, 10 px radius.
+  - left: tags as small pills (number; focused = ember fill, occupied =
+    `on_surface`, empty = `outline_variant`), then the focused window's title.
+  - centre: now playing (`title · artist`, a 2 px progress line under it in
+    ember); hidden when nothing plays. Click = play/pause, scroll = next/prev.
+  - right: system tray, network, volume, battery, clock (`ddd dd mmm  HH:MM`).
+  - Data: mango through `mmsg watch` (tags, focused title), MPRIS, PipeWire,
+    UPower, NetworkManager, SystemTray — Quickshell's own services where they
+    exist.
+- **Desktop widgets (both sessions),** a column of cards on the bottom layer
+  (under windows) at the right edge, namespace `forge-desktop`:
+  1. **Music:** album art (96 px, rounded 8), title, artist · album, a seek
+     bar you can click, elapsed / length, prev · play/pause · next, and the
+     player's name. Follows the active MPRIS player (kew, Spotify, Firefox).
+     Shown only while a player exists.
+  2. **Clock & calendar:** large time, date, the month grid with today marked.
+  3. **System:** CPU, memory and disk as thin bars with numbers; CPU package
+     temperature; NVIDIA awake/asleep (never wakes it).
+  4. **Weather:** Open-Meteo (no key), Nairobi by default: now, feels-like,
+     and the next 3 periods. Refreshes every 20 min; keeps the last reading
+     offline.
+  5. **Emerge:** shown only while Portage builds: `n of m`, the package, and a
+     thin progress bar (same log parsing as qtile's widget).
+- **Notifications** stay with mako (restyled to the design language) for now.
+- **Music player:** kew (terminal, as on NixOS) and Spotify; both speak MPRIS,
+  so the bar, the card and the media keys follow either.
+- Done when: both sessions show the cards, mango shows the bar, the music card
+  controls kew and Spotify, a wallpaper change recolours everything live, and
+  the shell idles under ~1% CPU.
 
 ### Phase 4 — Shared pieces
 
@@ -134,7 +170,7 @@ from our own palette engine. Their tools are MIT and built for mango:
   fallback.
 - Login (done early, 2026-11-29): greetd runs `forge-greeter`, which starts
   gtkgreet on a locked-down mango session (no binds that start programs),
-  flat Forge card over the prism wallpaper. tuigreet is the fallback if
+  a muted card in the design language over a calm wallpaper. tuigreet is the fallback if
   mango can't start. The greeter can't read `~/.cache/forge`, so its
   colours are static.
 - The fastfetch logo.
@@ -142,8 +178,7 @@ from our own palette engine. Their tools are MIT and built for mango:
 
 ### Phase 5 — Later
 
-- More rs-wwidget panels if they're useful (weather from Open-Meteo, an
-  emerge-progress card).
+- More cards if they earn their place (a todo list, a timer).
 - Recovery and snapshots stay in project 3.
 
 ## Constraints

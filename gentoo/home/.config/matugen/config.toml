@@ -58,13 +58,3 @@ output_path = "~/.config/gtk-3.0/gtk.css"
 [templates.gtk4]
 input_path = "~/.config/matugen/templates/gtk.css"
 output_path = "~/.config/gtk-4.0/gtk.css"
-
-# mango's desk: rs-yambar (bar) and rs-wwidget (widgets). Neither reloads its
-# config, so forge-wall runs forge-desk restart after matugen (only acts while mango runs).
-[templates.rs-yambar]
-input_path = "~/.config/matugen/templates/rs-yambar.toml"
-output_path = "~/.cache/forge/rs-yambar.toml.in"
-
-[templates.rs-wwidget]
-input_path = "~/.config/matugen/templates/rs-wwidget.toml"
-output_path = "~/.cache/forge/rs-wwidget.toml"

@@ -20,5 +20,7 @@ pgrep -x swayidle >/dev/null || swayidle -w \
   timeout 600 'swaylock -f -c 000000' \
   before-sleep 'swaylock -f -c 000000' &
 
-# Bars: qtile draws its own; mango's (rs-yambar) is started by forge-desk from its config.
+# Forge shell (Quickshell): desktop widgets and the music card in both sessions,
+# plus the bar in mango (qtile draws its own). It follows ~/.cache/forge/colors.json live.
+pgrep -f -u "$(id -u)" 'qs -c forge' >/dev/null || qs -c forge >"$HOME/.local/state/forge-shell.log" 2>&1 &
 wait
