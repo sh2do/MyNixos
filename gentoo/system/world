@@ -20,6 +20,7 @@ gui-apps/foot
 gui-apps/grim
 gui-apps/gtkgreet
 gui-apps/mako
+gui-apps/quickshell
 gui-apps/slurp
 gui-apps/swaybg
 gui-apps/swayidle
@@ -34,8 +35,10 @@ media-fonts/fontawesome
 media-fonts/jetbrains-mono
 media-fonts/noto
 media-fonts/noto-emoji
+media-sound/kew
 media-sound/playerctl
 media-sound/pulsemixer
+media-sound/spotify
 media-video/pipewire
 media-video/wireplumber
 net-misc/networkmanager
