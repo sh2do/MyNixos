@@ -42,8 +42,6 @@ let
   };
 in
 {
-  imports = [ ./rescue.nix ]; # "NixOS rescue (RAM)" entry for the Gentoo shrink
-
   boot.plymouth = {
     enable = true;
     theme = "rice-pond";
