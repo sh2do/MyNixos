@@ -21,6 +21,9 @@ in
 
   programs.niri.enable = true;
 
+  # mango (mangowc) compositor, the session that replaces Umbriel.
+  programs.mango.enable = true;
+
   # Second session (Home Manager side: modules/umbriel).
   programs.umbriel = {
     enable = true;
