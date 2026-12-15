@@ -9,7 +9,7 @@
   prompt.svg, bead.svg  the passphrase card (pond glass with drips) and the
             drop shown for each typed character.
 
-The raven is modules/umbriel/raven-art/art.svg, used as it is (the theme's
+The raven is modules/shell/raven-art/art.svg, used as it is (the theme's
 derivation drops its background). The fish come from the fastfetch koi
 generator (modules/theme/make-koi-svg.py) with its colours fixed to the rice's
 dark purple-blue tones: Plymouth runs before login, so matugen's colours

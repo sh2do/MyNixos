@@ -1,4 +1,4 @@
-// Tests for modules/umbriel/shell/season.js: the one season clock both shells
+// Tests for modules/shell/season.js: the one season clock both shells
 // read (which season a date is, RICE_SEASON's override, what each season
 // touches given the night, the weather and focus mode) and the few sprites
 // it drifts (petals, snow, fireflies).
@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const src = fs.readFileSync(path.join(__dirname, "../modules/umbriel/shell/season.js"), "utf8")
+const src = fs.readFileSync(path.join(__dirname, "../modules/shell/season.js"), "utf8")
   .replace(/^\.pragma library.*$/m, "");
 const S = {};
 vm.createContext(S);

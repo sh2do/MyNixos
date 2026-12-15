@@ -7,8 +7,8 @@
 cd "$(dirname "$0")/.." || exit 1
 source tests/lib.sh
 
-BODY=${RAVEN_BODY:-modules/umbriel/shell/RavenBody.qml}
-USERS=(modules/shell/Raven.qml modules/umbriel/shell/Raven.qml)
+BODY=${RAVEN_BODY:-modules/shell/RavenBody.qml}
+USERS=(modules/shell/Raven.qml)
 # Properties every Item has, which RavenBody needn't declare.
 BUILTINS=" id x y z width height visible opacity scale rotation transform parent anchors clip enabled "
 
@@ -79,10 +79,8 @@ test_body_declares_its_pose() {
   done
 }
 test_niri_raven_uses_only_declared_properties() { check_user "${USERS[0]}"; }
-test_umbriel_raven_uses_only_declared_properties() { check_user "${USERS[1]}"; }
 
-for t in test_body_declares_its_pose test_niri_raven_uses_only_declared_properties \
-  test_umbriel_raven_uses_only_declared_properties; do
+for t in test_body_declares_its_pose test_niri_raven_uses_only_declared_properties; do
   run_test "$t"
 done
 finish

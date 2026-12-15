@@ -42,23 +42,14 @@ in
   # zenity: the phone chip's "send a file" picker.
   home.packages = [ pkgs.cava pkgs.zenity phone-alert phone-commands rice-focus rice-clip ];
 
-  # The raven (RICE_MASCOT=raven) is Umbriel's: its art, life and moods are
-  # copied in from there, so both shells draw it from one source.
+  # The raven (RICE_MASCOT=raven), the seasons and the art all live in this
+  # directory; only the emoji list is added from nixpkgs.
   xdg.configFile."quickshell/rice".source = pkgs.runCommand "rice-shell" { } ''
     cp -r ${lib.cleanSourceWith {
       src = ./.;
       filter = path: type: type == "directory" || lib.any (ext: lib.hasSuffix ext path) [ ".qml" ".svg" ".js" ];
     }} $out
     chmod -R u+w $out
-    cp ${../umbriel/shell/RavenBody.qml} $out/RavenBody.qml
-    cp ${../umbriel/shell/RavenLife.qml} $out/RavenLife.qml
-    cp ${../umbriel/shell/raven-mood.js} $out/raven-mood.js
-    # The season clock (season.js) and its touches: the pond's sprites and
-    # the raven's October trinkets.
-    cp ${../umbriel/shell/season.js} $out/season.js
-    cp ${../umbriel/shell/Season.qml} $out/Season.qml
-    cp ${../umbriel/shell/SeasonField.qml} $out/SeasonField.qml
-    cp ${../umbriel/shell/SeasonTrinkets.qml} $out/SeasonTrinkets.qml
     # The emoji panel's list: Unicode's own emoji-test.txt.
     cp ${pkgs.unicode-emoji}/share/unicode/emoji/emoji-test.txt $out/emoji-test.txt
   '';

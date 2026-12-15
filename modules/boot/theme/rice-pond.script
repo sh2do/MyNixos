@@ -1,7 +1,7 @@
 # rice-pond: the boot splash. A dark pond seen from above, two koi circling
 # slowly as the spinner, the raven perched on the rim stones. Colours are
 # fixed (the rice's dark purple-blue): matugen isn't there at boot.
-# Art: modules/boot/make-plymouth-art.py and modules/umbriel/raven-art.
+# Art: modules/boot/make-plymouth-art.py and modules/shell/raven-art.
 # A disk passphrase, if asked for, goes on a glass card under the pond, one
 # bead per character. Esc still shows the boot messages (Plymouth's details).
 

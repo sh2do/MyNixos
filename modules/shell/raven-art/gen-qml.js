@@ -1,4 +1,4 @@
-// Writes modules/umbriel/shell/RavenBody.qml from parts.json (art.js) and
+// Writes modules/shell/RavenBody.qml from parts.json (art.js) and
 // the template RavenBody.qml.in, whose `//@shape <part>` lines become that
 // part's Shape. Run art.js first; OUTQML overrides where it writes.
 const fs = require("fs");
@@ -66,6 +66,6 @@ for (let i = 0; i < lines.length; i++) {
   lines[i] = shape(m[1], ind, m[2] ? m[2].split(" ;; ") : null);
 }
 tpl = lines.join("\n");
-const out = process.env.OUTQML || (__dirname + "/../shell/RavenBody.qml");
+const out = process.env.OUTQML || (__dirname + "/../RavenBody.qml");
 fs.writeFileSync(out, tpl);
 console.log("wrote", out, tpl.split("\n").length, "lines");

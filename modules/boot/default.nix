@@ -24,7 +24,7 @@ let
       done
       # The raven without its preview background.
       sed 's|<rect x="-8" y="0" width="96" height="68" fill="#0a0b0e"/>||' \
-        ${../umbriel/raven-art/art.svg} > raven.svg
+        ${../shell/raven-art/art.svg} > raven.svg
       rsvg-convert -w 288 raven.svg -o $dir/raven.png
       cp rice-pond.script $dir/
       cat > $dir/rice-pond.plymouth <<EOF
