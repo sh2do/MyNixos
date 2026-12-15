@@ -1,8 +1,8 @@
 # rice-focus [on|off|toggle|status]: focus mode for both shells. It writes
 # $RICE_STATE_DIR/focus ("on <epoch seconds>" or "off"), which the niri bar
-# and Umbriel's shell watch (Focus.qml): while on, notifications are held
+# and the mango shell watch (Focus.qml): while on, notifications are held
 # (critical ones still show) and summed up on one card when it ends, the
-# raven sleeps, the koi drift and Umbriel's viper hangs still.
+# raven sleeps, the koi drift and the viper hangs still.
 # The default is toggle. RICE_FOCUS_NOW fixes the clock (tests).
 
 state_dir=${RICE_STATE_DIR:-$HOME/.cache/rice}

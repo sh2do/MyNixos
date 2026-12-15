@@ -177,7 +177,7 @@ const tests = {
   },
 
   test_a_bigger_box_falls_further() {
-    // Umbriel's field is tall; a fall takes seconds there too, not minutes.
+    // A tall field; a fall takes seconds there too, not minutes.
     const tall = { x: 0, y: 0, w: 800, h: 900, k: 2, drift: 0, land: [0.6, 1] };
     const rand = seeded(4);
     const p = S.spawn("petals", tall, rand);

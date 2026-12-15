@@ -2,7 +2,7 @@ pragma Singleton
 
 // Screen brightness (0..1) from /sys/class/backlight, the same way as the
 // niri shell's modules/shell/Brightness.qml. sysfs doesn't send change
-// events, so it is re-read twice a second while `watching` (the island sets
+// events, so it is re-read twice a second while `watching` (the pod sets
 // it false while it is hidden); the file is tiny.
 import QtQuick
 import Quickshell

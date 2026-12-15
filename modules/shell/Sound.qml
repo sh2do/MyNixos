@@ -2,7 +2,7 @@
 // `rice-sound` process (a pw-play) when sound.js allows it: not with
 // RICE_SOUNDS=0, not at night (raven-mood.js's clock), not while the default
 // sink is muted, and ticks no closer than 150 ms. Nothing runs while idle.
-// Shared by both shells; Umbriel's build copies it in from modules/shell.
+// Shared by both shells.
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire

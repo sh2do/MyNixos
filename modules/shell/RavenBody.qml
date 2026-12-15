@@ -1,5 +1,5 @@
 // A raven perched on a line, facing left: drawn once (CurveRenderer Shapes)
-// as jointed parts that only ever move by transform. Shared by Umbriel's
+// as jointed parts that only ever move by transform. Shared by the mango shell
 // corner raven (Raven.qml) and the niri bar's, so it takes every colour as a
 // property and knows nothing of either shell.
 //

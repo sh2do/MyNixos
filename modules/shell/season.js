@@ -14,7 +14,7 @@
 // Real rain or a storm (Weather.qml) keeps the sky clear, and focus mode
 // pauses it all (the trinkets stay; the candle holds still).
 
-// The shells' clock for the sprites (Hz): Umbriel's Timer runs at this,
+// The shells' clock for the sprites (Hz): a Timer runs at this,
 // only while a season shows; the niri pond rides the koi's own tick.
 var HZ = 15;
 

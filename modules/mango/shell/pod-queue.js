@@ -1,6 +1,6 @@
 .pragma library
 
-// What the island shows, as a pure state machine (tests/island-queue-test.js).
+// What the pod shows, as a pure state machine (tests/pod-queue-test.js).
 //
 // state: {view: "clock"|"music"|"notify"|"osd", until: ms, item, pending: [...]}
 //   view    what is showing; `item` is its payload (the clock has none)

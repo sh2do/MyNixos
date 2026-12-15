@@ -5,8 +5,8 @@ pragma Singleton
 // busctl calls: first whether gamemoded is on the bus at all (NameHasOwner,
 // which never starts it), and only then the count. Nothing else runs; with
 // no game `on` is false. While on, both shells go calm (Focus.qml's `calm`)
-// and show a controller chip. Shared by both shells (modules/umbriel copies
-// it in). RICE_GAME_PROBE swaps the probe for another command (tests).
+// and show a controller chip. Shared by both shells.
+// RICE_GAME_PROBE swaps the probe for another command (tests).
 import QtQuick
 import Quickshell
 import Quickshell.Io

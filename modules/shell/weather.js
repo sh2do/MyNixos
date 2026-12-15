@@ -3,7 +3,7 @@
 // The real weather in both shells' scenes, pure (tests/weather-test.js).
 // rice-weather (modules/weather) writes the file every 20 min; Weather.qml
 // reads it once a minute and eases between the scenes below. Shared with
-// Umbriel (modules/umbriel copies it in).
+// the mango shell.
 
 var KINDS = ["clear", "cloudy", "fog", "drizzle", "rain", "storm", "snow"];
 
@@ -44,11 +44,11 @@ function parse(text, now, env) {
 }
 
 // What the scenes draw, as numbers so they can ease:
-//   rain    Umbriel's hydrangea rain streaks, 1 = its usual rain, 0 = none
+//   rain    the mango hydrangea rain streaks, 1 = its usual rain, 0 = none
 //   slant   extra lean on the streaks (the wind)
 //   fall    how fast they fall, 1 = usual
 //   mist    the misty light's breathing, 1 = usual
-//   skyRain streaks over Umbriel's stormy ruins (0 = none, as before)
+//   skyRain streaks over the stormy ruins (0 = none, as before)
 //   flash   lightning over the ruins, a rate multiplier (1 = usual)
 //   drops   raindrops on niri's koi pond, per second (0 = its own dimples)
 //   fog     a soft fog tint over the pond, 0..1

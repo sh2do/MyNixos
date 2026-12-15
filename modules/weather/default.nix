@@ -1,7 +1,7 @@
 # The real weather for both shells' scenes: rice-weather asks Open-Meteo (no
 # key) every 20 minutes and writes ~/.cache/rice/weather.json; the shells read
 # it (modules/shell/Weather.qml). Not tied to a session, so it serves niri and
-# Umbriel alike. The place: RICE_WEATHER_LAT / RICE_WEATHER_LON in the user
+# mango alike. The place: RICE_WEATHER_LAT / RICE_WEATHER_LON in the user
 # manager's environment, Nairobi by default.
 { pkgs, ... }:
 

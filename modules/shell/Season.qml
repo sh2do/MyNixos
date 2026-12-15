@@ -15,7 +15,7 @@ Singleton {
     readonly property string name: S.season(new Date(Weather.now * 1000), forced)
 
     // {sprite, count, trinkets, flicker}; `night` is the caller's own
-    // (Theme.night on niri, Palette.night on Umbriel).
+    // (Theme.night on niri, Palette.night on mango).
     function touch(night) {
         return S.touches(name, { night: night, weather: Weather.kind, focus: Focus.calm });
     }

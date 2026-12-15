@@ -1,7 +1,7 @@
 .pragma library
 
 // The raven's moods, pure (tests/raven-mood-test.js). Shared with the niri
-// bar's raven, so nothing here knows about Umbriel.
+// bar's raven, so nothing here knows about either shell.
 //
 // Times are ms unless named otherwise; clockStep works in seconds, like the
 // clocks that call it.
@@ -18,7 +18,7 @@ function isNight(date) {
 }
 
 // The debug override, for everything in the shell that imports this
-// library: "1" (RICE_NIGHT=1, UMBRIEL_NIGHT=1) is night all day, "0" day all
+// library: "1" (RICE_NIGHT=1) is night all day, "0" day all
 // night, anything else the clock.
 function forceNight(env) {
     forcedNight = env === "1" ? true : env === "0" ? false : null;

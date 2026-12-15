@@ -1,6 +1,6 @@
-// A raven's life, shared by Umbriel's corner raven (Raven.qml) and the niri
-// bar's (modules/shell/Raven.qml; its default.nix copies this in, with
-// RavenBody.qml and raven-mood.js): the pose RavenBody draws, the tweens and
+// A raven's life, shared by the niri bar's raven (Raven.qml) and the mango
+// shell's (all of modules/shell, with RavenBody.qml and raven-mood.js): the
+// pose RavenBody draws, the tweens and
 // hops that move it, and the habits raven-mood.js times.
 // - breathing, and the sheen's drift while awake;
 // - blinks, looks (now and then a double-take), ruffles and preens;
@@ -13,7 +13,7 @@
 // `need` Hz, or idleHz while that is 0. It says where the bird is (k, homeX,
 // perchY and how far it may hop either way), where the pointer is, whether
 // it is night, and the rate fast motion needs (fastHz: a Timer's 60 on the
-// niri bar, 1000 on Umbriel for the display's own). `moving` asks for
+// niri bar, 1000 on mango for the display's own). `moving` asks for
 // fastHz for motion of the owner's own, which it steps in stepped(t), each
 // tick between the hop and the habits.
 import QtQuick

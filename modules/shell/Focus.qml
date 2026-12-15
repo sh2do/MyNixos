@@ -5,7 +5,7 @@ pragma Singleton
 // covers a file made after start (nothing to watch yet). `label` is the
 // elapsed time, stepped once a minute only while focused. `calm` is what the
 // desktop follows: focus, or a game running (Game.qml), and `why` says
-// which. Shared by both shells (modules/umbriel copies it in).
+// which. Shared by both shells.
 // RICE_FOCUS_FILE points it elsewhere.
 import QtQuick
 import Quickshell

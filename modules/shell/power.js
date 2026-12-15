@@ -2,7 +2,7 @@
 
 // The power profile glyph and click-to-cycle order, and fan boost's state
 // from `rice-fan status`; pure (tests/power-test.js). Used by the niri bar's
-// toggles and Umbriel's status corner (Fan.qml, copied into both shells).
+// toggles and the mango shell's status pod (Fan.qml).
 // Profiles are power-profiles-daemon's names: power-saver, balanced, performance.
 
 function glyph(name) {

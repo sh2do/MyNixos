@@ -1,11 +1,11 @@
-// Tests for modules/umbriel/shell/IslandQueue.js (run: nix run nixpkgs#nodejs -- tests/island-queue-test.js).
+// Tests for modules/mango/shell/pod-queue.js (run: nix run nixpkgs#nodejs -- tests/pod-queue-test.js).
 // The library is a QML `.pragma library` file; strip that line and run it in a vm context.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const src = fs.readFileSync(path.join(__dirname, "../modules/umbriel/shell/IslandQueue.js"), "utf8")
+const src = fs.readFileSync(path.join(__dirname, "../modules/mango/shell/pod-queue.js"), "utf8")
   .replace(/^\.pragma library.*$/m, "");
 const Q = {};
 vm.createContext(Q);

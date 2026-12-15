@@ -2,7 +2,7 @@
 
 // Focus mode, pure (tests/focus-test.js). Focus.qml reads rice-focus's
 // state file with `parse`; the notification servers (Notifications.qml,
-// Umbriel's Island.qml) ask `route` and keep what it holds with `hold`, and
+// the mango shell) ask `route` and keep what it holds with `hold`, and
 // show `summary` once focus ends. A running game (Game.qml) calms the
 // desktop the same way; `why` says which of the two it was. Shared by both
 // shells.
@@ -65,7 +65,7 @@ function summary(list, why) {
     };
 }
 
-// The summary as one line, for Umbriel's island: "Discord 2 · Mail 1".
+// The summary as one line, for the mango pod: "Discord 2 · Mail 1".
 function line(s) {
     if (!s)
         return "";

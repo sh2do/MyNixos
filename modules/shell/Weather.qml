@@ -5,7 +5,7 @@ pragma Singleton
 // half-second steps, only while it changes. No file, a stale one (3 h), or
 // no network: `scene` is the shells' own, as before. RICE_WEATHER=storm (or
 // clear, cloudy, fog, drizzle, rain, snow) forces a kind. Shared by both
-// shells (modules/umbriel copies it in).
+// shells.
 import QtQuick
 import Quickshell
 import Quickshell.Io

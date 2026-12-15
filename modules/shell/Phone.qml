@@ -4,7 +4,7 @@ pragma Singleton
 // bus: its name, whether it's reachable, and its battery. Polled every 30 s
 // (a few busctl calls) and right after an action; nothing is paired, or no
 // daemon runs: `phone` is null and the chip and glyph hide. Shared by both
-// shells (modules/umbriel copies it in).
+// shells.
 import QtQuick
 import Quickshell
 import Quickshell.Io

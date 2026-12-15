@@ -12,7 +12,6 @@ in
     ./modules/gaming # Steam, gamemode, MangoHud, gamescope
     ./modules/power # auto power profile, fan boost (rice-fan)
     inputs.home-manager.nixosModules.default
-    inputs.umbriel.nixosModules.default
   ];
 
   # --------------------------------------------------
@@ -21,15 +20,8 @@ in
 
   programs.niri.enable = true;
 
-  # mango (mangowc) compositor, the session that replaces Umbriel.
+  # mango (mangowc) compositor: the second session next to niri.
   programs.mango.enable = true;
-
-  # Second session (Home Manager side: modules/umbriel).
-  programs.umbriel = {
-    enable = true;
-    # Required for screen sharing / screenshots through xdg-desktop-portal.
-    portalPackage = inputs.xdg-desktop-portal-umbriel.packages.${system}.default;
-  };
 
   # --------------------------------------------------
   # Shell and command-line tools
@@ -163,7 +155,7 @@ in
   # The phone link: KDE Connect (kdeconnectd, kdeconnect-cli). It opens TCP and
   # UDP 1714-1764 in the (default, enabled) firewall; the phone finds this
   # machine by broadcast on the same Wi-Fi, and only paired devices are
-  # trusted. Both sessions start the daemon (niri's config.kdl, Umbriel's
+  # trusted. Both sessions start the daemon (niri's config.kdl, mango's
   # autostart); the bar and phone-alert talk to it.
   programs.kdeconnect.enable = true;
 
@@ -242,7 +234,7 @@ in
   # --------------------------------------------------
 
   # Qt 5 and 6 apps take qt5ct/qt6ct's palette (modules/look). Set through PAM
-  # (sessionVariables) as well as the shell profile, so the niri and Umbriel
+  # (sessionVariables) as well as the shell profile, so the niri and mango
   # sessions both see it, whatever starts them.
   qt = {
     enable = true;

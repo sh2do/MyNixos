@@ -9,7 +9,6 @@
     ./lock
     ./look
     ./mango
-    ./umbriel
     ./weather
     ./backup
   ];
