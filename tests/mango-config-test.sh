@@ -37,6 +37,14 @@ test_overview_and_tab_bound() {
   grep -qx 'bind=SUPER,grave,toggleoverview' "$CONF"
 }
 
+test_media_keys_work_when_locked() {
+  local n bad
+  n=$(grep -cE 'XF86Audio|XF86MonBrightness' "$CONF")
+  [ "$n" -gt 0 ]
+  bad=$(grep -E 'XF86Audio|XF86MonBrightness' "$CONF" | grep -v '^bindl=' || true)
+  assert_eq "$bad" ""
+}
+
 test_palette_only() {
   [ -f "$CONF" ]
   local allowed='0x171216|0x3a2d36|0xa8c47a|0xe8a0b4|0x6b5563|0xa8939f|0x000000|0x0000009a'
@@ -45,7 +53,7 @@ test_palette_only() {
   assert_eq "$bad" ""
 }
 
-for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_palette_only; do
+for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_media_keys_work_when_locked test_palette_only; do
   run_test $t
 done
 finish
