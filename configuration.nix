@@ -194,8 +194,10 @@ in
     # Runtime D3: the dGPU powers off when nothing uses it (needs PRIME offload).
     powerManagement.finegrained = true;
     nvidiaSettings = true;
-    # "latest" = newest driver branch; switch back to .stable if anything breaks
-    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    # "latest" = newest driver branch; switch back to .stable if anything breaks.
+    # On .stable since 615.x (latest) kept hitting Xid 109 GPU hangs in
+    # Monster Hunter Wilds; try .latest again on a newer 615+ release.
+    package = config.boot.kernelPackages.nvidiaPackages.stable;
 
     prime = {
       offload = {
