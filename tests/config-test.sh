@@ -97,10 +97,36 @@ test_gaming_is_wired() {
   assert_contains "$(cat "$templates/MangoHud.conf")" "toggle_hud=Shift_L+F12"
 }
 
+# Mango terminal stack and launcher (modules/mango): Plum, and only in mango.
+test_mango_starship_only_on_its_own_terminals() {
+  assert_eq "$(hm_eval home.sessionVariables --apply 'v: v ? STARSHIP_CONFIG')" 'false'
+  assert_contains "$(cat "$FLAKE/modules/mango/config.conf")" "kitty --class mango-term --config"
+}
+
+test_vicinae_only_in_mango() {
+  assert_eq "$(hm_eval systemd.user.services --apply 'builtins.attrNames' | jq -r 'map(select(test("vicinae"))) | length')" '0'
+  assert_contains "$(cat "$FLAKE/modules/mango/config.conf")" "exec_once=vicinae server"
+}
+
+test_vicinae_is_plum() {
+  assert_eq "$(hm_eval 'programs.vicinae.themes."plum-overgrown".colors.core.accent')" '"#a8c47a"'
+  assert_eq "$(hm_eval 'programs.vicinae.settings.theme.dark.name')" '"plum-overgrown"'
+}
+
+test_mango_kitty_is_plum() {
+  local k
+  k=$(cat "$(hm_eval 'xdg.configFile."mango-term/kitty.conf".source' | jq -r .)")
+  assert_contains "$k" "background           #171216"
+  assert_contains "$k" "background_opacity 0.88"
+}
+
 
 for t in test_polkit_agent_runs_in_every_graphical_session test_look_is_declared test_leftovers_are_gone \
   test_menus_are_dripping_glass test_apps_follow_the_wallpaper; do
   run_test "$t"
 done
 run_test test_gaming_is_wired
+for t in test_mango_starship_only_on_its_own_terminals test_vicinae_only_in_mango test_vicinae_is_plum test_mango_kitty_is_plum; do
+  run_test "$t"
+done
 finish
