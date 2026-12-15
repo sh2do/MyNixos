@@ -205,7 +205,7 @@ niri's bar (`RICE_MASCOT=raven`, the seasons) and the Plymouth theme read files 
 ### Task 5: Terminal stack and Vicinae in Plum
 
 **Files:**
-- Create: `modules/mango/term/kitty.conf`, `term/starship.toml`, `term/kew.conf`, `term/cava.conf`. Base them on the structure of niri's `modules/terminal/kitty.conf` and the deleted Umbriel files (`git show HEAD~1:modules/umbriel/kitty-umbriel.conf`, etc.), recoloured to the palette:
+- Create: `modules/mango/term/kitty.conf`, `term/starship.toml`, `term/kew.conf`, `term/cava.conf`. Base them on the structure of niri's `modules/terminal/kitty.conf` and the deleted Umbriel files (`git show $(git log -1 --format=%h --grep="Remove Umbriel")^:modules/umbriel/kitty-umbriel.conf`, etc.), recoloured to the palette:
   - kitty: background `#171216`, foreground `#f2e4e1`, cursor `#a8c47a`, selection `#3a2d36`, and 16 ANSI colours built from the palette;
   - `background_opacity 0.88`, so mango's blur shows through.
 - Modify: `modules/mango/default.nix`:
