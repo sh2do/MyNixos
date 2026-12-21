@@ -61,6 +61,17 @@ in
   # (launch line in docs/RICE.md). No capSysNice: it breaks inside Steam.
   programs.gamescope.enable = true;
 
+  # Roblox: Sober (org.vinegarhq.Sober) from Flathub, the only working player
+  # on Linux. Flatpak is just the means; the app itself is installed per user
+  # with `flatpak install --user flathub org.vinegarhq.Sober`.
+  services.flatpak.enable = true;
+
+  # The kernel stalls any thread that takes a split-lock trap (on by default
+  # on this Core Ultra). Some Windows games under Proton hit it constantly
+  # (Monster Hunter Wilds), and the stalls show up as stutter and GPU
+  # timeouts. Still logged in dmesg, just no longer punished.
+  boot.kernel.sysctl."kernel.split_lock_mitigate" = 0;
+
   hardware.graphics.enable32Bit = true;
 
   environment.systemPackages = with pkgs; [

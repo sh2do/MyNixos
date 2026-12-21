@@ -8,7 +8,7 @@
     ./shell
     ./lock
     ./look
-    ./umbriel
+    ./mango
     ./weather
     ./backup
   ];

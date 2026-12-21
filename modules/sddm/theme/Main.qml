@@ -1,7 +1,7 @@
 // SDDM greeter for the rice: the train landscape video, a big clock, and a
 // card of pond glass (the bar's and rofi's glass: frosted, a lit top rim,
 // drips) holding the last user's avatar, a password field and a quiet session
-// picker under it (niri or Umbriel; click it or press Left/Right to cycle).
+// picker under it (niri or mango; click it or press Left/Right to cycle).
 // Colours and the video file come from theme.conf; drips.png and hang.png are
 // rendered in those colours by the theme's derivation (modules/sddm).
 import QtQuick

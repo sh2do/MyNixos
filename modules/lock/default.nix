@@ -1,8 +1,8 @@
 # The lock screen: the Quickshell config "rice-lock" (Tokyo rain video), the
 # rice-lock command, and swayidle, which locks after 5 min idle and before sleep
-# and turns the monitors off after 10 min (rice-dpms, niri or Umbriel).
+# and turns the monitors off after 10 min (rice-dpms, niri or mango).
 # PAM service "rice-lock" lives on the NixOS side (modules/desktop.nix).
-{ pkgs, lib, osConfig, ... }:
+{ pkgs, lib, ... }:
 
 let
   qtmultimedia = pkgs.kdePackages.qtmultimedia;
@@ -24,10 +24,10 @@ let
   };
   lock = "${rice-lock}/bin/rice-lock";
 
-  # Monitors off/on in either session (niri or Umbriel).
+  # Monitors off/on in either session (niri or mango).
   rice-dpms = pkgs.writeShellApplication {
     name = "rice-dpms";
-    runtimeInputs = [ pkgs.niri osConfig.programs.umbriel.package ];
+    runtimeInputs = [ pkgs.niri pkgs.wlopm ];
     text = builtins.readFile ./rice-dpms.sh;
   };
 in
@@ -52,7 +52,11 @@ in
     enable = true;
     timeouts = [
       { timeout = 300; command = lock; }
-      { timeout = 600; command = "${rice-dpms}/bin/rice-dpms off"; }
+      {
+        timeout = 600;
+        command = "${rice-dpms}/bin/rice-dpms off";
+        resumeCommand = "${rice-dpms}/bin/rice-dpms on";
+      }
     ];
     events = {
       before-sleep = lock;

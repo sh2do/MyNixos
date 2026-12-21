@@ -1,0 +1,45 @@
+# Two-line prompt for the mango session: Plum, overgrown (rose and lichen).
+add_newline = true
+format = """
+$directory$git_branch$git_status$nix_shell$python$rust$nodejs$cmd_duration
+$character"""
+
+[directory]
+style = "bold #f2e4e1"
+truncation_length = 3
+truncate_to_repo = true
+read_only = " 󰌾"
+
+[git_branch]
+format = "on [$symbol$branch]($style) "
+symbol = " "
+style = "#e8a0b4"
+
+[git_status]
+format = '([\[$all_status$ahead_behind\]]($style) )'
+style = "#a8c47a"
+
+[nix_shell]
+format = 'via [❄ $state( \($name\))]($style) '
+style = "#a8939f"
+
+[python]
+format = "via [$symbol$version]($style) "
+symbol = " "
+style = "#a8939f"
+
+[rust]
+format = "via [$symbol$version]($style) "
+style = "#a8939f"
+
+[nodejs]
+format = "via [$symbol$version]($style) "
+style = "#a8939f"
+
+[cmd_duration]
+format = "took [$duration]($style) "
+style = "#a8939f"
+
+[character]
+success_symbol = "[❯](bold #a8c47a)"
+error_symbol = "[❯](bold #e8a0b4)"

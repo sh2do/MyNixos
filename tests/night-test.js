@@ -1,4 +1,4 @@
-// Tests for the night shift in modules/umbriel/shell/raven-mood.js: the shared
+// Tests for the night shift in modules/shell/raven-mood.js: the shared
 // night clock (isNight and its debug override), the fade both shells ease
 // through, and the dusk tint they apply to their colours.
 // Run: nix run nixpkgs#nodejs -- tests/night-test.js
@@ -8,7 +8,7 @@ const path = require("path");
 const vm = require("vm");
 
 function load() {
-  const src = fs.readFileSync(path.join(__dirname, "../modules/umbriel/shell/raven-mood.js"), "utf8")
+  const src = fs.readFileSync(path.join(__dirname, "../modules/shell/raven-mood.js"), "utf8")
     .replace(/^\.pragma library.*$/m, "");
   const Mood = {};
   vm.createContext(Mood);

@@ -12,7 +12,6 @@ in
     ./modules/gaming # Steam, gamemode, MangoHud, gamescope
     ./modules/power # auto power profile, fan boost (rice-fan)
     inputs.home-manager.nixosModules.default
-    inputs.umbriel.nixosModules.default
   ];
 
   # --------------------------------------------------
@@ -21,12 +20,8 @@ in
 
   programs.niri.enable = true;
 
-  # Second session (Home Manager side: modules/umbriel).
-  programs.umbriel = {
-    enable = true;
-    # Required for screen sharing / screenshots through xdg-desktop-portal.
-    portalPackage = inputs.xdg-desktop-portal-umbriel.packages.${system}.default;
-  };
+  # mango (mangowc) compositor: the second session next to niri.
+  programs.mango.enable = true;
 
   # --------------------------------------------------
   # Shell and command-line tools
@@ -160,9 +155,19 @@ in
   # The phone link: KDE Connect (kdeconnectd, kdeconnect-cli). It opens TCP and
   # UDP 1714-1764 in the (default, enabled) firewall; the phone finds this
   # machine by broadcast on the same Wi-Fi, and only paired devices are
-  # trusted. Both sessions start the daemon (niri's config.kdl, Umbriel's
+  # trusted. Both sessions start the daemon (niri's config.kdl, mango's
   # autostart); the bar and phone-alert talk to it.
   programs.kdeconnect.enable = true;
+
+  # Tailscale mesh VPN (tailscaled, tailscale CLI). Log in once with
+  # `sudo tailscale up`; the tailscale0 interface is trusted by the firewall
+  # and the daemon's UDP port is opened.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "client";
+  };
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   hardware.bluetooth = {
     enable = true;
@@ -199,8 +204,10 @@ in
     # Runtime D3: the dGPU powers off when nothing uses it (needs PRIME offload).
     powerManagement.finegrained = true;
     nvidiaSettings = true;
-    # "latest" = newest driver branch; switch back to .stable if anything breaks
-    package = config.boot.kernelPackages.nvidiaPackages.latest;
+    # "latest" = newest driver branch; switch back to .stable if anything breaks.
+    # On .stable since 615.x (latest) kept hitting Xid 109 GPU hangs in
+    # Monster Hunter Wilds; try .latest again on a newer 615+ release.
+    package = config.boot.kernelPackages.nvidiaPackages.stable;
 
     prime = {
       offload = {
@@ -239,13 +246,16 @@ in
   # --------------------------------------------------
 
   # Qt 5 and 6 apps take qt5ct/qt6ct's palette (modules/look). Set through PAM
-  # (sessionVariables) as well as the shell profile, so the niri and Umbriel
+  # (sessionVariables) as well as the shell profile, so the niri and mango
   # sessions both see it, whatever starts them.
   qt = {
     enable = true;
     platformTheme = "qt5ct"; # installs qt5ct and qt6ct; qt6ct answers to qt5ct too
   };
   environment.sessionVariables.QT_QPA_PLATFORMTHEME = "qt5ct";
+
+  # package:sqlite3 in Flutter apps opens libsqlite3 from here
+  environment.sessionVariables.SQLITE3_LIB_PATH = "${pkgs.sqlite.out}/lib";
 
   # Firefox loads the matugen userChrome/userContent that rice-wall copies into
   # each profile only with this preference on. "default", not locked.
@@ -321,6 +331,11 @@ in
     comma
     nixfmt
     ni
+
+    # Flutter desktop (retailstar_pos); sqlite is loaded through
+    # SQLITE3_LIB_PATH, set below
+    flutter
+    sqlite
 
     # Config management: Nix editing, linting and inspection
     nixd # Nix language server for nvim

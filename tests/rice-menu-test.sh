@@ -16,7 +16,7 @@ EOF
   chmod +x "$TMP/bin/rofi"
 }
 
-stubs() { stub_rofi; stub systemctl; stub powerprofilesctl; stub rice-wall; stub rice-lock; stub niri; stub umbriel; }
+stubs() { stub_rofi; stub systemctl; stub powerprofilesctl; stub rice-wall; stub rice-lock; stub niri; stub mmsg; }
 
 test_power_shutdown() {
   stubs
@@ -32,15 +32,22 @@ test_power_lock() {
 
 test_logout_niri() {
   stubs
-  env -u UMBRIEL_SOCKET RICE_TEST_CHOICE="Log out" bash "$RICE_MENU" power
+  env -u MANGO_INSTANCE_SIGNATURE RICE_TEST_CHOICE="Log out" bash "$RICE_MENU" power
   grep -qx 'niri msg action quit --skip-confirmation' "$TMP/calls"
 }
 
-test_logout_umbriel() {
+test_logout_mango() {
   stubs
-  UMBRIEL_SOCKET=/x RICE_TEST_CHOICE="Log out" bash "$RICE_MENU" power
-  grep -qx 'umbriel msg session-quit skip-confirmation' "$TMP/calls"
+  env -u NIRI_SOCKET MANGO_INSTANCE_SIGNATURE=/x RICE_TEST_CHOICE="Log out" bash "$RICE_MENU" power
+  grep -qx 'mmsg dispatch quit' "$TMP/calls"
   ! grep -q '^niri' "$TMP/calls"
+}
+
+test_logout_stale_mango_signature_in_niri_is_niri() {
+  stubs
+  NIRI_SOCKET=/s MANGO_INSTANCE_SIGNATURE=/x RICE_TEST_CHOICE="Log out" bash "$RICE_MENU" power
+  grep -qx 'niri msg action quit --skip-confirmation' "$TMP/calls"
+  ! grep -q '^mmsg' "$TMP/calls"
 }
 
 test_profile_sets() {
@@ -129,7 +136,7 @@ test_profile_without_fan_control_has_no_row() {
   ! grep -q 'fan boost' "$TMP/rows"
 }
 
-for t in test_power_shutdown test_power_lock test_logout_niri test_logout_umbriel test_profile_sets test_wallpaper_sets \
+for t in test_power_shutdown test_power_lock test_logout_niri test_logout_mango test_logout_stale_mango_signature_in_niri_is_niri test_profile_sets test_wallpaper_sets \
   test_profile_fan_boost_toggles test_profile_fan_boost_row_marks_max test_profile_without_fan_control_has_no_row \
   test_selected_row_without_drips_is_plain test_selected_row_with_drips_uses_them \
   test_cancel_does_nothing test_unknown_mode; do

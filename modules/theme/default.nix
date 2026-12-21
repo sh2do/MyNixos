@@ -2,7 +2,7 @@
 # matugen, which rewrites every themed file listed in matugen.toml.
 # The awww daemon, the restore and the rotation belong to the niri session
 # only, so they hang off niri.service rather than graphical-session.target
-# (which Umbriel starts too).
+# (which mango starts too).
 { config, lib, pkgs, ... }:
 
 let

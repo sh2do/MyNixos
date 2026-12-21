@@ -1,9 +1,8 @@
 // The bar's raven (RICE_MASCOT=raven): perched on the bottom bar pill's top
-// edge at its right end, facing along the bar. The art is Umbriel's
-// (RavenBody.qml, drawn once; every motion is a transform of its parts), and
-// so are its life (RavenLife.qml: the pose, its habits and the caw) and its
-// moods (raven-mood.js); all three are copied in from modules/umbriel/shell
-// by default.nix. Colours come from the wallpaper (Theme).
+// edge at its right end, facing along the bar. The art is RavenBody.qml (drawn
+// once; every motion is a transform of its parts), and so are its life
+// (RavenLife.qml: the pose, its habits and the caw) and its moods
+// (raven-mood.js), all in modules/shell. Colours come from the wallpaper (Theme).
 //
 // Always alive while the bar shows (raven-mood.js times it):
 // - breathing, a 1.5% swell of the chest every 4 s, and the faint sheen on
@@ -207,7 +206,7 @@ Item {
         y: root.perchY - perchY - life.hopY
         size: 44
         // A very dark surface, its feathers edged in a dark slate of the
-        // outline (as dark as Umbriel's, so the bird reads black, not grey);
+        // outline (a very dark slate, so the bird reads black, not grey);
         // the eye's catch-light the text colour; the sheen the wallpaper's
         // accents, deepened so a pale palette doesn't grey the wing.
         bodyColor: Qt.darker(Theme.surface, 1.4)

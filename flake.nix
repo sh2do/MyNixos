@@ -1,24 +1,11 @@
 {
-  description = "NixOS configuration: niri with a custom Quickshell rice, plus an Umbriel session";
+  description = "NixOS configuration: niri with a custom Quickshell rice, plus a mango session";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     antigravity-nix = {
       url = "github:jacopone/antigravity-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Umbriel compositor: the second login session next to niri.
-    umbriel = {
-      url = "github:noctalia-dev/umbriel";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.xdg-desktop-portal-umbriel.follows = "xdg-desktop-portal-umbriel";
-    };
-
-    # Screen sharing / screenshots through xdg-desktop-portal for Umbriel.
-    xdg-desktop-portal-umbriel = {
-      url = "github:noctalia-dev/xdg-desktop-portal-umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

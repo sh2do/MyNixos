@@ -38,44 +38,6 @@ test_leftovers_are_gone() {
   [ ! -e "$FLAKE/dotfiles/ghostty/themes/dankcolors" ]
 }
 
-# Umbriel publishes `environment` to the systemd user manager, which outlives the
-# session: anything set there leaks into a niri login that follows.
-test_umbriel_starship_only_on_its_own_terminals() {
-  local env bind
-  env=$(hm_eval programs.umbriel.settings --apply 's: (s.environment or {}).STARSHIP_CONFIG or null')
-  assert_eq "$env" 'null'
-  bind=$(hm_eval programs.umbriel.settings.keybinds --apply 'b: builtins.toJSON b."Mod+T"')
-  assert_contains "$bind" "STARSHIP_CONFIG="
-  assert_contains "$bind" "kitty --class umbriel-term --config"
-  local launcher
-  launcher=$(cat "$FLAKE/modules/umbriel/shell/Launcher.qml")
-  assert_contains "$launcher" "STARSHIP_CONFIG="
-  assert_contains "$launcher" '"kitty", "--class", "umbriel-term"'
-}
-
-# Umbriel's kitty floats at the size niri gives foot (modules/niri/rules.kdl).
-test_umbriel_terminal_floats_like_foot() {
-  assert_eq "$(hm_eval programs.umbriel.settings.window_rule --apply 'rs: builtins.filter (r: r.match.app_id == "^umbriel-term$") rs')" \
-    '[{"default_floating":true,"default_floating_size_px":{"height":680,"width":1100},"match":{"app_id":"^umbriel-term$"}}]'
-  assert_contains "$(hm_eval 'xdg.configFile."umbriel-term/kitty.conf".source' | jq -r . | xargs cat)" "background           #0a0b0e"
-}
-
-# Every window opens and closes through the ink shaders, at about 380 and 260 ms.
-test_umbriel_windows_bleed_like_ink() {
-  assert_eq "$(hm_eval programs.umbriel.settings.animation --apply 'a: [ a.windows_in.effect a.windows_in.duration_ms a.windows_out.effect a.windows_out.duration_ms ]')" '["ink-in",380,"ink-out",260]'
-  assert_eq "$(hm_eval programs.umbriel.settings.effects.preset --apply 'p: [ p.ink-in.shader p.ink-out.shader ]')" '["effects/ink-in.glsl","effects/ink-out.glsl"]'
-  [ -f "$FLAKE/modules/umbriel/effects/ink-in.glsl" ] && [ -f "$FLAKE/modules/umbriel/effects/ink-out.glsl" ]
-}
-
-test_umbriel_keeps_clipboard_history() {
-  assert_contains "$(hm_eval programs.umbriel.settings.general.autostart)" "wl-paste --watch cliphist store"
-}
-
-# Like the niri bar, the running Umbriel shell watches its old store path.
-test_umbriel_shell_restarts_on_switch() {
-  assert_contains "$(hm_eval home.activation.restartUmbrielShell.data)" "qs kill -c umbriel"
-}
-
 # The rofi glass: matugen renders the drips, rofi uses them, niri blurs behind rofi.
 test_menus_are_dripping_glass() {
   local mg templates theme rules
@@ -135,21 +97,53 @@ test_gaming_is_wired() {
   assert_contains "$(cat "$templates/MangoHud.conf")" "toggle_hud=Shift_L+F12"
 }
 
-test_rescue_entry_is_declared() {
-  assert_eq "$(sys_eval boot.loader.systemd-boot.extraFiles --apply 'f: builtins.sort builtins.lessThan (builtins.attrNames f)')" '["rescue/bzImage","rescue/initrd"]'
-  local e; e=$(sys_eval 'boot.loader.systemd-boot.extraEntries."rescue.conf"')
-  assert_contains "$e" "title NixOS rescue (RAM)"
-  assert_contains "$e" "linux /rescue/bzImage"
-  assert_contains "$e" "initrd /rescue/initrd"
-  assert_contains "$e" "init=/nix/store/"
-  assert_contains "$e" "sort-key z-rescue"
+# Mango terminal stack and launcher (modules/mango): Plum, and only in mango.
+test_mango_starship_only_on_its_own_terminals() {
+  assert_eq "$(hm_eval home.sessionVariables --apply 'v: v ? STARSHIP_CONFIG')" 'false'
+  assert_contains "$(cat "$FLAKE/modules/mango/config.conf")" "kitty --class mango-term --config"
 }
 
+test_vicinae_only_in_mango() {
+  assert_eq "$(hm_eval systemd.user.services --apply 'builtins.attrNames' | jq -r 'map(select(test("vicinae"))) | length')" '0'
+  assert_contains "$(cat "$FLAKE/modules/mango/config.conf")" "exec_once=vicinae server"
+}
+
+test_vicinae_is_plum() {
+  assert_eq "$(hm_eval 'programs.vicinae.themes."plum-overgrown".colors.core.accent')" '"#a8c47a"'
+  assert_eq "$(hm_eval 'programs.vicinae.settings.theme.dark.name')" '"plum-overgrown"'
+}
+
+test_mango_kitty_is_plum() {
+  local k
+  k=$(cat "$(hm_eval 'xdg.configFile."mango-term/kitty.conf".source' | jq -r .)")
+  assert_contains "$k" "background           #171216"
+  assert_contains "$k" "background_opacity 0.88"
+}
+
+# The mango shell (modules/mango/shell): a switch restarts it inside a live
+# mango session, and the chips shared with niri's bar are copied in.
+test_mango_shell_restarts_on_switch() {
+  assert_contains "$(hm_eval home.activation.restartMangoShell.data | jq -r .)" "qs kill -c mango"
+}
+
+test_mango_shell_has_shared_chips() {
+  local shell f
+  shell=$(nix build --no-link --print-out-paths \
+    "$FLAKE#nixosConfigurations.nixos.config.home-manager.users.Zaion.xdg.configFile.\"quickshell/mango\".source" 2>/dev/null)
+  assert_contains "$shell" "/nix/store/"
+  for f in Weather.qml Phone.qml Focus.qml Game.qml Fan.qml; do
+    assert_eq "$([ -f "$shell/$f" ] && echo "$f")" "$f"
+  done
+}
+
+
 for t in test_polkit_agent_runs_in_every_graphical_session test_look_is_declared test_leftovers_are_gone \
-  test_umbriel_starship_only_on_its_own_terminals test_umbriel_terminal_floats_like_foot test_umbriel_windows_bleed_like_ink test_umbriel_keeps_clipboard_history test_umbriel_shell_restarts_on_switch \
   test_menus_are_dripping_glass test_apps_follow_the_wallpaper; do
   run_test "$t"
 done
 run_test test_gaming_is_wired
-run_test test_rescue_entry_is_declared
+for t in test_mango_starship_only_on_its_own_terminals test_vicinae_only_in_mango test_vicinae_is_plum test_mango_kitty_is_plum \
+  test_mango_shell_restarts_on_switch test_mango_shell_has_shared_chips; do
+  run_test "$t"
+done
 finish

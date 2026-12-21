@@ -1,6 +1,6 @@
 # MyNixos
 
-NixOS flake config: niri with a hand-built rice (Quickshell bar, rofi menus, matugen colours from rotating wallpapers, video lock and login screens), a second dark session on the Umbriel compositor, NVIDIA, Home Manager.
+NixOS flake config: niri with a hand-built rice (Quickshell bar, rofi menus, matugen colours from rotating wallpapers, video lock and login screens), a second session on the mango (mangowc) compositor, NVIDIA, Home Manager.
 
 ## Layout
 
@@ -21,17 +21,13 @@ modules/
   sddm/                       SDDM video login theme
   look/                       polkit agent, cursor, icon and GTK themes (every session)
   backup/                     rice-backup (restic) and its daily timer
-  umbriel/                    the Umbriel session: config, keybinds, effect shaders, umbriel-wall,
-                              slate terminal stack, shell/ (Quickshell "umbriel": island, chain,
-                              launcher, live wallpapers)
-tests/                        bash and node tests for the rice scripts (bash tests/<name>-test.sh)
-docs/superpowers/             design spec and implementation plan
+  mango/                      the mango session: config.conf, mango-wall, the pods shell (shell/), Vicinae, terminal
+tests/                        bash and node tests for the rice scripts and the mango config (bash tests/<name>-test.sh, nix run nixpkgs#nodejs -- tests/<name>-test.js)
+docs/                         RICE.md (the guide), MANGO-CHEATSHEET.md, MANGO-CHECKLIST.md, superpowers/ (specs and plans)
 dotfiles/                     older ghostty, niri, nvim configs (reference only)
 ```
 
 For the full guide (theming flow, every key, menus, lock and recovery, adding wallpapers, tests and roadmap), see **[docs/RICE.md](docs/RICE.md)**.
-
-Installing Gentoo next to NixOS (no USB: a RAM-only rescue entry, `rice.rescue.enable`, does the shrink): **[docs/GENTOO-INSTALL.md](docs/GENTOO-INSTALL.md)**.
 
 ## How the theming works
 
@@ -48,32 +44,16 @@ Installing Gentoo next to NixOS (no USB: a RAM-only rescue entry, `rice.rescue.e
 | `Mod+T` | foot (floating) |
 | `Super+Alt+L` | lock (also after 5 min idle; screens off at 10 min) |
 
-## Umbriel desktop
+## mango desktop
 
-A second session next to niri, on the [Umbriel](https://github.com/noctalia-dev/umbriel) compositor: dark, quiet and slate-grey, with its own wallpapers and no matugen. niri is untouched; pick either one at login.
+A second session next to niri, on the [mango](https://github.com/DreamMaoMao/mangowc) (mangowc) compositor. niri is untouched; pick either one at login (the session name sits under the password field; press Left or Right, or click it).
 
-- **Pick it at login:** on the login screen, the session name sits under the password field (`‹  niri  ›`). Press Left or Right (or click it) until it reads **Umbriel**, then type the password. It starts on the last session used, so pick **niri** the same way to go back.
-- **What's there:** chain-link workspaces top-left, an island top-centre (clock, music, volume and brightness OSD, notifications), faint status bottom-right, a launcher that drops out of the island, a horned viper hanging from the island, a raven on the status row, live rain and storm wallpapers, film grain over the screen (off while a fullscreen window is focused) and windows that bleed in and drain out like ink in water.
-- **The viper:** a horned viper hangs head down from under the island, jaws open, with venom on its forward fang. The drip follows CPU load (read from `/proc/stat` every 2 s): a drop every 4 s when calm, every 0.6 s at full load. A drop falls from the fang and lands on a window's title-bar edge, or fades (over window content it falls a short way and fades with a tiny ring). It pulls up behind the pill while the launcher is open or the island shows anything but the clock (a song, a notice, the OSD), and comes back down 2 s after. For a fullscreen window it hisses first, then pulls up. (The launcher has its own viper, wound around it: that one slides out when the launcher opens and strikes when you launch something.) It flicks its tongue every 10-20 s. While it is away with nothing falling, its clock is stopped.
-- **The raven:** a raven perches on the left end of the status row (bottom-right), with a hoard beside it. It breathes, blinks, looks about, now and then ruffles its feathers, and preens every few minutes. A pointer resting near it is watched after 2 s, then hopped at and pecked. A notice makes it turn to the island and caw; it then catches the notice's trinket (a ring or a coin) as it falls from the island and drops it into the hoard. Trinkets fade out after a while. After dark (21:00-06:00) it sleeps with its head tucked in; a notice wakes it for about 20 s. It hides for fullscreen, and stops while the screen is locked or off.
-- **The raven's art:** `modules/umbriel/shell/RavenBody.qml` is generated; don't edit its paths by hand. Change the parts in `modules/umbriel/raven-art/art.js` (or the template `RavenBody.qml.in`), then run `nix run nixpkgs#nodejs -- modules/umbriel/raven-art/art.js && nix run nixpkgs#nodejs -- modules/umbriel/raven-art/gen-qml.js`. `art.svg` is a preview of the parts.
-- **Night shift:** from 21:00 to 06:00 (the raven's clock) the chrome dims and cools over about two minutes, and the hanging viper coils up about 30% higher, sways at half speed, drips half as often and its eye dims. `UMBRIEL_NIGHT=1` forces night, `UMBRIEL_NIGHT=0` day.
-- **Debug and tuning:** `UMBRIEL_SERPENT_FPS` caps every viper and raven clock. `UMBRIEL_RAVEN_DEBUG=1` makes the raven ruffle and preen every 20 s, and makes it night for 30 s of every 2 minutes. `UMBRIEL_HIDDEN_DEBUG=1` shows the spider every 10 s. Start the shell with them, e.g. `qs kill -c umbriel; UMBRIEL_RAVEN_DEBUG=1 qs -c umbriel`.
-- **CPU (nested, so only a guide):** the whole shell with viper and raven is about 3.3-4% of one core at rest (60 s mean 3.8%); the viper is about 3%, the raven about 0.6%. With a fullscreen window the shell is about 0.15%. The real-session figures are in [the checklist](docs/UMBRIEL-CHECKLIST.md#viper-and-raven).
-- **Keys:** the same as niri wherever Umbriel has an equivalent (`modules/umbriel/binds.nix`). `Mod+Shift+/` shows them all.
-
-| Key | Action |
-| --- | --- |
-| `Mod+Space` | launcher |
-| `Mod+Ctrl+W` | wallpaper picker |
-| `Mod+Alt+V` / `Mod+Shift+Q` | clipboard history / power menu (the rofi menus) |
-| `Mod+T` | kitty, floating, with the slate theme |
-| `Mod+F` / `Mod+Shift+F` | maximise / fullscreen |
-| `Super+Alt+L` | lock (the shared `rice-lock`) |
-| `Mod+Shift+E` | quit the session |
-
-- **Wallpapers:** `umbriel-wall` remembers which of `~/.local/share/wallpapers/umbriel` the shell shows. There is no rotation. `umbriel-wall list` prints the ids, `umbriel-wall current` the one in use and `umbriel-wall set ID` switches (the picker calls this). `xe9223` (hydrangea in the rain) and `jeyo1m` (storm) are live, and follow the real weather (`rice-weather`, see docs/RICE.md): the hydrangea's rain is light in drizzle, heavier and slanting in a storm, and only mist on a clear day; the ruins get rain over the sky when it rains, and more lightning in a storm. `RICE_WEATHER=storm` forces it.
-- **Check the config:** `umbriel config validate`.
+- **Config:** `modules/mango/config.conf`, checked by `tests/mango-config-test.sh`. Keys follow niri wherever mango has an equivalent; `Mod+Shift+E` opens the power menu and `Super+Alt+L` locks (the shared `rice-lock`).
+- **Cheat sheet:** [docs/MANGO-CHEATSHEET.md](docs/MANGO-CHEATSHEET.md) lists every bind and what the desktop can do; `Super+Shift+/` opens it in a floating terminal. After a switch, walk through [docs/MANGO-CHECKLIST.md](docs/MANGO-CHECKLIST.md).
+- **Look:** "Plum, overgrown": frosted windows, tile / dwindle / grid layouts that alternate per tag (`Super+Tab` cycles, `` Super+` `` is the overview), three pods (tags, centre clock with notifications and OSD, status), Vicinae on `Super+Space` and a wallpaper picker on `Super+Ctrl+W`.
+- **Wallpapers:** `mango-wall` remembers which of `~/.local/share/wallpapers/mango` the shell shows (state in `~/.local/state/mango`). There is no rotation. `mango-wall list` prints the ids, `mango-wall current` the one in use and `mango-wall set ID` switches.
+- **The raven's art:** `modules/shell/RavenBody.qml` is generated; don't edit its paths by hand. Change the parts in `modules/shell/raven-art/art.js` (or the template `RavenBody.qml.in`), then run `nix run nixpkgs#nodejs -- modules/shell/raven-art/art.js && nix run nixpkgs#nodejs -- modules/shell/raven-art/gen-qml.js`. `art.svg` is a preview of the parts.
+- **Niri only (no raven, seasons or night shift on mango):** `RICE_NIGHT=1` forces night and `RICE_NIGHT=0` day on the niri bar; `RICE_RAVEN_DEBUG=1` makes its raven ruffle and preen every 20 s.
 
 ## Phone link
 

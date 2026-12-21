@@ -1,11 +1,11 @@
-// Tests for modules/umbriel/shell/raven-mood.js (run: nix run nixpkgs#nodejs -- tests/raven-mood-test.js).
+// Tests for modules/shell/raven-mood.js (run: nix run nixpkgs#nodejs -- tests/raven-mood-test.js).
 // The library is a QML `.pragma library` file; strip that line and run it in a vm context.
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const src = fs.readFileSync(path.join(__dirname, "../modules/umbriel/shell/raven-mood.js"), "utf8")
+const src = fs.readFileSync(path.join(__dirname, "../modules/shell/raven-mood.js"), "utf8")
   .replace(/^\.pragma library.*$/m, "");
 const Mood = {};
 vm.createContext(Mood);

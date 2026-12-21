@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# The two ravens (the niri bar's and Umbriel's) share RavenBody.qml: every
-# property either one sets on its RavenBody, or reads through the body's id,
+# The niri bar's raven uses RavenBody.qml: every
+# property the raven sets on its RavenBody, or reads through the body's id,
 # must be declared on RavenBody's root item (or be an Item built-in). A rename
 # there would otherwise only show as a QML error at runtime.
 # (run: bash tests/raven-interface-test.sh)
 cd "$(dirname "$0")/.." || exit 1
 source tests/lib.sh
 
-BODY=${RAVEN_BODY:-modules/umbriel/shell/RavenBody.qml}
-USERS=(modules/shell/Raven.qml modules/umbriel/shell/Raven.qml)
+BODY=${RAVEN_BODY:-modules/shell/RavenBody.qml}
+USERS=(modules/shell/Raven.qml)
 # Properties every Item has, which RavenBody needn't declare.
 BUILTINS=" id x y z width height visible opacity scale rotation transform parent anchors clip enabled "
 
@@ -79,10 +79,8 @@ test_body_declares_its_pose() {
   done
 }
 test_niri_raven_uses_only_declared_properties() { check_user "${USERS[0]}"; }
-test_umbriel_raven_uses_only_declared_properties() { check_user "${USERS[1]}"; }
 
-for t in test_body_declares_its_pose test_niri_raven_uses_only_declared_properties \
-  test_umbriel_raven_uses_only_declared_properties; do
+for t in test_body_declares_its_pose test_niri_raven_uses_only_declared_properties; do
   run_test "$t"
 done
 finish

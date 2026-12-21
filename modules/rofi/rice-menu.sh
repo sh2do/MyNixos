@@ -45,8 +45,8 @@ power() {
     Lock) rice-lock ;;
     Suspend) systemctl suspend ;;
     "Log out")
-      if [ -n "${UMBRIEL_SOCKET:-}" ]; then
-        umbriel msg session-quit skip-confirmation
+      if [ -z "${NIRI_SOCKET:-}" ] && [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]; then
+        mmsg dispatch quit
       else
         niri msg action quit --skip-confirmation
       fi
