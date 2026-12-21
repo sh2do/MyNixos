@@ -17,9 +17,9 @@ PanelWindow {
     readonly property string home: Quickshell.env("HOME")
     readonly property string wallDir: Quickshell.env("MANGO_WALL_DIR") || home + "/.local/share/wallpapers/mango"
     readonly property string stateDir: Quickshell.env("MANGO_STATE_DIR") || home + "/.local/state/mango"
-    readonly property string defaultId: "xe9223"
+    readonly property string defaultId: "8g9kxk"
 
-    // id -> file name, e.g. {"xe9223": "xe9223.jpg"}.
+    // id -> file name, e.g. {"8g9kxk": "8g9kxk.jpg"}.
     property var walls: ({})
     property string stateText: ""
     readonly property string wallId: walls[stateText.trim()] ? stateText.trim() : defaultId

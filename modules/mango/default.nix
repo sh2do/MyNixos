@@ -19,8 +19,8 @@ let
   # one and mango-wall remembers it.
   walls = import ./walls.nix;
 
-  # The shell's id -> file map (Background.qml, Picker.qml): "xe9223.jpg"
-  # is id xe9223, as mango-wall names them.
+  # The shell's id -> file map (Background.qml, Picker.qml): "8g9kxk.jpg"
+  # is id 8g9kxk, as mango-wall names them.
   wallsJson = pkgs.writeText "walls.json" (builtins.toJSON (lib.mapAttrs' (name: _:
     lib.nameValuePair (builtins.head (lib.splitString "." name)) name
   ) walls));

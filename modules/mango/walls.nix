@@ -1,15 +1,13 @@
 # Mango's wallpapers: wallhaven file name -> pinned hash (nix-prefetch-url).
-# Plum, dusty rose and moss, dark enough that the pods' frosted plum reads on
-# top. No rotation: the shell's picker chooses one and mango-wall remembers it.
-# xe9223 stays first, it's mango-wall's default.
+# Picked by hand for Plum, overgrown: rose blossom, moss and misted pines.
+# No rotation: the shell's picker chooses one and mango-wall remembers it.
+# 8g9kxk stays first, it's mango-wall's default.
 # Add one: "<wallhaven id>.<ext>" = "<hash>";
 {
-  "xe9223.jpg" = "sha256-UKyiVtqLEQSs2W3os/9hMC/LYEbXEDQVl0FBaCIRRho="; # rain + hydrangea, framed in black
-  "exo2gr.jpg" = "sha256-4WdigejJZ72Nk+dRPPT6Mm/xKMKdATOX/N8fkESNKE4="; # a camp in the pines under a violet night
-  "72w5pv.png" = "sha256-tkb3PiTHYmRqRZ35JdOaOlv8atGjFjYyFKCT7gTkH8M="; # plum mountains, a crescent moon and a waterfall
-  "e7vgml.jpg" = "sha256-nbwMIDWswpLBd1XRspn0saT1hb9qzGH8pizymicmYAQ="; # red flowers round a lake under a rose sky
-  "r2j6z7.jpg" = "sha256-HrUnvKm6E/Cw01mfbydnVDLAGshveaWZ4NY0M+Ep4WI="; # a copper moon over dark pines and a teal river
-  "5wk153.jpg" = "sha256-Fk3uZddSygqXWz8Pxso1cntdn84niPnobjBPxYufaBM="; # old mossy forest, low gold light
-  "q6rjed.jpg" = "sha256-vgFxdWgMKp6X1MDV5TKYfPa4HNZjM0iaRYGgC9F6XS4="; # a wet road through dark pines
-  "vpywv3.jpg" = "sha256-BgrrdSZ/i5B0FCOQm/kloiiWFn1Y9UZJn2S/H8CBNeE="; # a cabin deep in a dark forest
+  "8g9kxk.jpg" = "sha256-/KXb7sf2w0EgL20CWHIAzraS6ax6Bmqtu//zS6wp9jE="; # a girl on a mossy bank under spring blossom
+  "96rgr1.jpg" = "sha256-qBfszjM0aOo/FAXEWk1wBinQzorS9bmfStB5Kceb9ys="; # crimson valley, a red sun and a lone wanderer
+  "r2rek7.png" = "sha256-RrTgTZHzVkUfN+ZxP4hkkbcDpzlld6xtwNapratt/Hc="; # rose dusk over pixel mountains and a still lake
+  "xl2qgo.jpg" = "sha256-z0SJH60/9O/2LSXO8o8sV0A7MVSv1QdwmPj/fH4M5xI="; # a boardwalk through a mossy wood at golden hour
+  "4d8moj.jpg" = "sha256-IfK26KTfkXJyMZQtQ6Qxg9U+2ITPa9sUtYEt9rqa454="; # dark pines fading into mist
+  "6dler7.jpg" = "sha256-vACLBb6Eoaj6nKB2K8DEyy2MZySc6KeKY+J9/e5lZzM="; # a woman in black by a blossom lattice and bonsai
 }

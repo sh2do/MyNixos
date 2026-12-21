@@ -3,7 +3,7 @@ set -euo pipefail
 # There is no rotation; the shell's picker calls `set`, and the shell's
 # Background watches the state file and reloads when it changes.
 #
-#   mango-wall current    print the current id (xe9223 if none or unknown)
+#   mango-wall current    print the current id (8g9kxk if none or unknown)
 #   mango-wall set ID     remember ID, which must be a file in the wall dir
 #   mango-wall list       print every id in the wall dir, sorted
 #
@@ -12,7 +12,7 @@ set -euo pipefail
 state_dir=${MANGO_STATE_DIR:-$HOME/.local/state/mango}
 wall_dir=${MANGO_WALL_DIR:-$HOME/.local/share/wallpapers/mango}
 current_file=$state_dir/current
-default_id=xe9223
+default_id=8g9kxk
 
 die() {
   echo "mango-wall: $*" >&2
