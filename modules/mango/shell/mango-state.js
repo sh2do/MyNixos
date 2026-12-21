@@ -57,8 +57,9 @@ function activeLayout(allTags, monitor) {
     return "";
 }
 
-// True while the focused client is fullscreen and showing.
-function fullscreen(client) {
-    return !!(client && typeof client === "object" && client.is_focused && client.is_fullscreen
+// True while the focused client is fullscreen, showing, and on that monitor
+// (focusing-client is global, so another monitor's game must not count).
+function fullscreen(client, monitor) {
+    return !!(client && typeof client === "object" && client.monitor === monitor && client.is_focused && client.is_fullscreen
         && client.is_visible && !client.is_minimized);
 }

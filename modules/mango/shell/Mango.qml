@@ -18,7 +18,7 @@ Singleton {
 
     readonly property var tags: State.tagsFor(allTags, monitor)
     readonly property string layoutGlyph: State.glyph(State.activeLayout(allTags, monitor))
-    readonly property bool fullscreen: State.fullscreen(focusedClient)
+    readonly property bool fullscreen: State.fullscreen(focusedClient, monitor)
     readonly property string focusedTitle: focusedClient && focusedClient.title ? focusedClient.title : ""
 
     // Show tag `index` on the panel monitor.
@@ -41,7 +41,10 @@ Singleton {
                     ipc.allTags = o.all_tags;
             }
         }
-        onRunningChanged: if (!running) tagRestart.start()
+        onRunningChanged: if (!running) {
+            ipc.allTags = [];
+            tagRestart.start();
+        }
     }
 
     Process {
@@ -52,7 +55,10 @@ Singleton {
             // {"error":"no focused client"} parses to null: nothing focused.
             onRead: line => ipc.focusedClient = State.parse(line)
         }
-        onRunningChanged: if (!running) focusRestart.start()
+        onRunningChanged: if (!running) {
+            ipc.focusedClient = null;
+            focusRestart.start();
+        }
     }
 
     // Mango restarted or a stream broke (or never started): retry in a second.

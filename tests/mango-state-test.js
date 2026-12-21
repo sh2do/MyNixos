@@ -53,10 +53,15 @@ const tests = {
     assert.strictEqual(S.activeLayout(all, "Z"), "");
   },
   fullscreen_only_when_focused_and_visible() {
-    assert.strictEqual(S.fullscreen(client({ is_focused: false })), false);
-    assert.strictEqual(S.fullscreen(client({ is_visible: false })), false);
-    assert.strictEqual(S.fullscreen(client({ is_minimized: true })), false);
-    assert.strictEqual(S.fullscreen(client()), true);
+    assert.strictEqual(S.fullscreen(client({ is_focused: false }), "HEADLESS-1"), false);
+    assert.strictEqual(S.fullscreen(client({ is_visible: false }), "HEADLESS-1"), false);
+    assert.strictEqual(S.fullscreen(client({ is_minimized: true }), "HEADLESS-1"), false);
+    assert.strictEqual(S.fullscreen(client(), "HEADLESS-1"), true);
+  },
+  fullscreen_only_on_its_monitor() {
+    const c = client({ monitor: "HDMI-A-1" });
+    assert.strictEqual(S.fullscreen(c, "eDP-1"), false);
+    assert.strictEqual(S.fullscreen(c, "HDMI-A-1"), true);
   },
   ignores_error_lines() {
     assert.strictEqual(S.parse('{"error":"no focused client"}'), null);
@@ -64,7 +69,7 @@ const tests = {
     assert.strictEqual(S.parse('{"id":1}').id, 1);
   },
   fullscreen_of_null_is_false() {
-    assert.strictEqual(S.fullscreen(null), false);
+    assert.strictEqual(S.fullscreen(null, "HEADLESS-1"), false);
   },
 };
 
