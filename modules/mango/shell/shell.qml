@@ -1,6 +1,7 @@
 // The mango shell ("qs -c mango"), started by mango's exec_once. Floating
 // islands over the top gap with the wallpaper between them: tags on the
-// left, status on the right. Everything sits on the panel monitor
+// left, the time, music, notifications and OSD in the middle, status on the
+// right. Everything sits on the panel monitor
 // (Mango.monitor: the first screen, or $MANGO_PANEL).
 import QtQuick
 import Quickshell
@@ -17,6 +18,10 @@ ShellRoot {
     }
 
     TagsPod {
+        screen: root.panel
+    }
+
+    CentrePod {
         screen: root.panel
     }
 

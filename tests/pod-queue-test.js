@@ -159,6 +159,32 @@ const tests = {
     assert.strictEqual(s0.view, "notify");
     assert.strictEqual(s0.pending.length, 0);
   },
+  // The centre pod asks `holds` to tell a notice that has had its turn (expire
+  // it on the server) from one only waiting behind a volume change.
+  holds_a_notice_while_shown_or_waiting() {
+    let s = run([[0, notify(1)]]);
+    assert.strictEqual(Q.holds(s, 1), true);
+    s = Q.next(s, osd(0.4), 100);
+    assert.strictEqual(s.view, "osd");
+    assert.strictEqual(Q.holds(s, 1), true);
+    assert.strictEqual(Q.holds(s, 2), false);
+  },
+  lets_go_of_a_notice_once_its_turn_is_over() {
+    let s = run([[0, notify(1)], [10, notify(2)]]);
+    s = Q.next(s, tick, 5000);
+    assert.strictEqual(s.item.id, 2);
+    assert.strictEqual(Q.holds(s, 1), false);
+    s = Q.next(s, dismiss(2), 6000);
+    assert.strictEqual(Q.holds(s, 2), false);
+    assert.strictEqual(s.view, "clock");
+  },
+  // The focus summary stands in for a notification with a string id.
+  a_string_id_notice_dismisses_like_any_other() {
+    let s = run([[0, { type: "notify", payload: { id: "focus-1", critical: false } }]]);
+    assert.strictEqual(Q.holds(s, "focus-1"), true);
+    s = Q.next(s, dismiss("focus-1"), 50);
+    assert.strictEqual(s.view, "clock");
+  },
 };
 
 let failed = 0;
