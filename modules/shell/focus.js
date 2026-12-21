@@ -38,7 +38,8 @@ function hold(list, entry) {
 }
 
 // The card for the held list, or null when nothing was held; `why` "game"
-// says "played" instead of "focused":
+// says "played" instead of "focused", "fullscreen" (the mango pod holds
+// notices behind a fullscreen window too) says "while fullscreen":
 // {count, title, groups: [{app, icon, count, latest}] newest first (at most
 // MAX_LINES), more: how many apps are left off}.
 function summary(list, why) {
@@ -59,7 +60,7 @@ function summary(list, why) {
     }
     return {
         count: list.length,
-        title: list.length + " held while you " + (why === "game" ? "played" : "focused"),
+        title: list.length + " held while " + (why === "game" ? "you played" : why === "fullscreen" ? "fullscreen" : "you focused"),
         groups: groups.slice(0, MAX_LINES),
         more: Math.max(0, groups.length - MAX_LINES)
     };

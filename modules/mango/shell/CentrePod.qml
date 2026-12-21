@@ -9,9 +9,9 @@
 // watches the values themselves. Hidden under a fullscreen window, except
 // for a critical notification.
 //
-// While Focus or a game is calm (Focus.qml `calm`) only critical notices
-// show: the rest are kept, silent, and summed up in one notice when it ends
-// (focus.js).
+// While Focus or a game is calm (Focus.qml `calm`), or a fullscreen window
+// hides the pod, only critical notices show: the rest are kept, silent, and
+// summed up in one notice when that ends (focus.js).
 //
 // Two timers at most: the clock's, once a second while shown, and one
 // wake-up for the end of whatever view is up (none on the clock).
@@ -25,6 +25,7 @@ import Quickshell.Services.Pipewire
 import "." as M
 import "pod-queue.js" as Q
 import "focus.js" as F
+import "pod-levels.js" as L
 
 PanelWindow {
     id: root
@@ -96,8 +97,8 @@ PanelWindow {
         onNotification: n => {
             const critical = n.urgency === NotificationUrgency.Critical;
             // Held: copied, then let go (untracked) without a notice or sound.
-            if (F.route(M.Focus.calm, critical ? "critical" : "normal") === "hold") {
-                root.heldWhy = M.Focus.why;
+            if (F.route(root.quiet, critical ? "critical" : "normal") === "hold") {
+                root.heldWhy = M.Focus.why || "fullscreen";
                 root.held = F.hold(root.held, {
                     app: n.appName || "unknown",
                     icon: n.appIcon,
@@ -129,30 +130,28 @@ PanelWindow {
         }
     }
 
-    // Focus: what it held, given as one notice when calm ends. It stands in
-    // for a notification (nothing to expire, no actions).
+    // Calm or fullscreen: what it held, given as one notice when both end.
+    // It stands in for a notification (nothing to expire, no actions).
+    readonly property bool quiet: M.Focus.calm || M.Mango.fullscreen
     property var held: []
     property string heldWhy: ""
     property int summaries: 0
-    Connections {
-        target: M.Focus
-        function onCalmChanged() {
-            if (M.Focus.calm || root.held.length === 0)
-                return;
-            const s = F.summary(root.held, root.heldWhy);
-            root.held = [];
-            const stub = { actions: [], expire() {}, dismiss() {} };
-            root.summaries++;
-            root.push("notify", {
-                id: "focus-" + root.summaries,
-                critical: false,
-                summary: s.title,
-                body: F.line(s),
-                icon: "",
-                notification: stub,
-                life: { closed: false }
-            });
-        }
+    onQuietChanged: {
+        if (quiet || held.length === 0)
+            return;
+        const s = F.summary(held, heldWhy);
+        held = [];
+        const stub = { actions: [], expire() {}, dismiss() {} };
+        summaries++;
+        push("notify", {
+            id: "focus-" + summaries,
+            critical: false,
+            summary: s.title,
+            body: F.line(s),
+            icon: "",
+            notification: stub,
+            life: { closed: false }
+        });
     }
 
     // The text is copied, so the card can still fade it out after the
@@ -209,7 +208,7 @@ PanelWindow {
     readonly property var sink: Pipewire.defaultAudioSink
     property real lastVolume: -1
     property int lastMuted: -1
-    property real lastBrightness: -1
+    property var brightness: L.initial()
 
     PwObjectTracker {
         objects: [root.sink]
@@ -249,9 +248,10 @@ PanelWindow {
         }
     }
 
-    // Brightness only polls while the pod can show it; the first value read
-    // after that is only remembered again.
-    onVisibleChanged: if (visible) lastBrightness = -1
+    // Brightness only polls while the pod can show it. Shown again, the
+    // current value is the baseline, and the first poll (catching up with a
+    // change made while hidden) is only remembered (pod-levels.js).
+    onVisibleChanged: if (visible) brightness = L.baseline(M.Brightness.value, Date.now())
     Binding {
         target: M.Brightness
         property: "watching"
@@ -261,10 +261,14 @@ PanelWindow {
     Connections {
         target: M.Brightness
         function onCurrentChanged() {
-            const v = M.Brightness.value;
-            if (root.lastBrightness >= 0 && Math.abs(v - root.lastBrightness) > 0.001)
-                root.osd("󰃠", v);
-            root.lastBrightness = v;
+            const r = L.read(root.brightness, M.Brightness.value, Date.now());
+            root.brightness = r.state;
+            if (r.show)
+                root.osd("󰃠", M.Brightness.value);
+        }
+        // max_brightness read (maybe after brightness): a new scale.
+        function onMaxChanged() {
+            root.brightness = L.baseline(M.Brightness.value, Date.now());
         }
     }
 

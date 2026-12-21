@@ -64,6 +64,9 @@ const tests = {
     assert.strictEqual(s.title, "2 held while you played");
     assert.strictEqual(F.summary([note("a", "1", 1)], "focus").title, "1 held while you focused");
   },
+  test_summary_title_names_fullscreen() {
+    assert.strictEqual(F.summary([note("a", "1", 1), note("b", "2", 2)], "fullscreen").title, "2 held while fullscreen");
+  },
 
   test_why_focus_wins_then_game_then_nothing() {
     assert.strictEqual(F.why(true, false), "focus");
