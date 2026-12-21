@@ -128,10 +128,10 @@ border on the focused one. The colours are plum, rose and lichen green.
   them is the tag's layout; click it to cycle.
 - Centre: the day and clock, and the song's title in rose while music plays.
   Tap it to play or pause. It grows for a new track, for notifications (tap a
-  card to open it) and for the volume and brightness bars, then settles back.
+  card to open it, right-click to dismiss it without opening) and for the volume and brightness bars, then settles back.
   While something is fullscreen, or in focus mode or a game, ordinary notices
   are held quietly and summed up in one notice afterwards. Critical ones still
-  show.
+  show, and stay until you click them; right-click to just dismiss one.
 - Right: focus mode and game chips (only while on), the weather, your phone
   (battery; click rings it, right-click sends a file), the fan boost (only while
   on), the power profile (click to change), the battery, and ⏻ for the power

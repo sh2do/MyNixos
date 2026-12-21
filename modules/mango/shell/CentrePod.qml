@@ -193,6 +193,16 @@ PanelWindow {
         push("dismiss", { id: entry.id });
     }
 
+    // A right-click dismisses a card without running its action, so a held
+    // critical notice over a fullscreen game can be waved away.
+    function dismissCard() {
+        const entry = item;
+        if (!entry || entry.life.closed)
+            return;
+        entry.notification.dismiss();
+        push("dismiss", { id: entry.id });
+    }
+
     // Music: whichever player is playing, else the first one. A new track
     // (or playback starting) opens the music view.
 
@@ -317,6 +327,11 @@ PanelWindow {
                 else if (root.player?.canTogglePlaying)
                     root.player.togglePlaying();
             }
+        }
+
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: if (root.view === "notify") root.dismissCard()
         }
 
         // Clock: "Mon 21 · 14:05", then the playing title in rose.
