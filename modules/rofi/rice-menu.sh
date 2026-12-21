@@ -45,7 +45,7 @@ power() {
     Lock) rice-lock ;;
     Suspend) systemctl suspend ;;
     "Log out")
-      if [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]; then
+      if [ -z "${NIRI_SOCKET:-}" ] && [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]; then
         mmsg dispatch quit
       else
         niri msg action quit --skip-confirmation

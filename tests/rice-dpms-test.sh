@@ -6,13 +6,13 @@ RICE_DPMS=$PWD/modules/lock/rice-dpms.sh
 
 test_dpms_off_mango() {
   stub wlopm; stub niri
-  MANGO_INSTANCE_SIGNATURE=/x bash "$RICE_DPMS" off
+  env -u NIRI_SOCKET MANGO_INSTANCE_SIGNATURE=/x bash "$RICE_DPMS" off
   assert_eq "$(cat "$TMP/calls")" "wlopm --off *"
 }
 
 test_dpms_on_mango() {
   stub wlopm; stub niri
-  MANGO_INSTANCE_SIGNATURE=/x bash "$RICE_DPMS" on
+  env -u NIRI_SOCKET MANGO_INSTANCE_SIGNATURE=/x bash "$RICE_DPMS" on
   assert_eq "$(cat "$TMP/calls")" "wlopm --on *"
 }
 
@@ -28,6 +28,12 @@ test_dpms_on_is_a_no_op_on_niri() {
   assert_eq "$(cat "$TMP/calls")" ""
 }
 
+test_dpms_stale_mango_signature_in_niri_is_niri() {
+  stub wlopm; stub niri
+  NIRI_SOCKET=/s MANGO_INSTANCE_SIGNATURE=/x bash "$RICE_DPMS" off
+  assert_eq "$(cat "$TMP/calls")" "niri msg action power-off-monitors"
+}
+
 test_dpms_rejects_unknown_arg() {
   stub wlopm; stub niri
   local code=0
@@ -36,7 +42,7 @@ test_dpms_rejects_unknown_arg() {
   assert_eq "$(cat "$TMP/calls")" ""
 }
 
-for t in test_dpms_off_mango test_dpms_on_mango test_dpms_uses_niri_otherwise test_dpms_on_is_a_no_op_on_niri \
+for t in test_dpms_stale_mango_signature_in_niri_is_niri test_dpms_off_mango test_dpms_on_mango test_dpms_uses_niri_otherwise test_dpms_on_is_a_no_op_on_niri \
   test_dpms_rejects_unknown_arg; do
   run_test "$t"
 done
