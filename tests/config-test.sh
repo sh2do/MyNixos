@@ -120,13 +120,30 @@ test_mango_kitty_is_plum() {
   assert_contains "$k" "background_opacity 0.88"
 }
 
+# The mango shell (modules/mango/shell): a switch restarts it inside a live
+# mango session, and the chips shared with niri's bar are copied in.
+test_mango_shell_restarts_on_switch() {
+  assert_contains "$(hm_eval home.activation.restartMangoShell.data | jq -r .)" "qs kill -c mango"
+}
+
+test_mango_shell_has_shared_chips() {
+  local shell f
+  shell=$(nix build --no-link --print-out-paths \
+    "$FLAKE#nixosConfigurations.nixos.config.home-manager.users.Zaion.xdg.configFile.\"quickshell/mango\".source" 2>/dev/null)
+  assert_contains "$shell" "/nix/store/"
+  for f in Weather.qml Phone.qml Focus.qml Game.qml Fan.qml; do
+    assert_eq "$([ -f "$shell/$f" ] && echo "$f")" "$f"
+  done
+}
+
 
 for t in test_polkit_agent_runs_in_every_graphical_session test_look_is_declared test_leftovers_are_gone \
   test_menus_are_dripping_glass test_apps_follow_the_wallpaper; do
   run_test "$t"
 done
 run_test test_gaming_is_wired
-for t in test_mango_starship_only_on_its_own_terminals test_vicinae_only_in_mango test_vicinae_is_plum test_mango_kitty_is_plum; do
+for t in test_mango_starship_only_on_its_own_terminals test_vicinae_only_in_mango test_vicinae_is_plum test_mango_kitty_is_plum \
+  test_mango_shell_restarts_on_switch test_mango_shell_has_shared_chips; do
   run_test "$t"
 done
 finish

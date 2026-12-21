@@ -1,7 +1,7 @@
 # mango session config (Home Manager). mango reads $HOME/.config/mango, which
 # is where this lands. The compositor itself is programs.mango in
 # configuration.nix.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
   mango-wall = pkgs.writeShellApplication {
@@ -9,9 +9,71 @@ let
     runtimeInputs = with pkgs; [ coreutils findutils gnused gnugrep ];
     text = builtins.readFile ./mango-wall.sh;
   };
+
+  wallhaven = name: hash: pkgs.fetchurl {
+    url = "https://w.wallhaven.cc/full/${builtins.substring 0 2 name}/wallhaven-${name}";
+    inherit hash;
+  };
+
+  # Plum, rose and moss (walls.nix). No rotation: the shell's picker chooses
+  # one and mango-wall remembers it.
+  walls = import ./walls.nix;
+
+  # The shell's id -> file map (Background.qml, Picker.qml): "xe9223.jpg"
+  # is id xe9223, as mango-wall names them.
+  wallsJson = pkgs.writeText "walls.json" (builtins.toJSON (lib.mapAttrs' (name: _:
+    lib.nameValuePair (builtins.head (lib.splitString "." name)) name
+  ) walls));
+
+  # Features shared with niri's bar (modules/shell), copied in one by one so a
+  # change elsewhere in that shell doesn't restart this one: the phone link,
+  # the weather, sounds (Sound.qml asks raven-mood.js whether it's night),
+  # focus mode, the power profile and fan boost, and GameMode.
+  shared = [
+    "Phone.qml" "phone.js" "Weather.qml" "weather.js" "Sound.qml" "sound.js" "raven-mood.js"
+    "Focus.qml" "focus.js" "Fan.qml" "power.js" "Game.qml" "game.js"
+  ];
+
+  # The shell's QML, plus the shared features.
+  shell = pkgs.runCommand "mango-shell" { } ''
+    cp -r ${lib.cleanSourceWith {
+      src = ./shell;
+      filter = path: type: type == "directory" || lib.any (ext: lib.hasSuffix ext path) [ ".qml" ".js" ];
+    }} $out
+    chmod -R u+w $out
+    cp ${wallsJson} $out/walls.json
+    ${lib.concatMapStrings (f: "cp ${../shell + "/${f}"} $out/${f}\n") shared}
+  '';
 in
 {
   xdg.configFile."mango/config.conf".source = ./config.conf;
+
+  # The Quickshell config "mango", started by config.conf's exec_once.
+  xdg.configFile."quickshell/mango".source = shell;
+
+  home.file = lib.mapAttrs' (name: hash:
+    lib.nameValuePair ".local/share/wallpapers/mango/${name}" { source = wallhaven name hash; }
+  ) walls;
+
+  # A running shell keeps watching the old store path, so a switch never reaches
+  # it (as with the niri bar, modules/shell/default.nix). Restart it inside the
+  # live mango session when its files changed: the socket is mango-<pid>.sock,
+  # and stale ones (left by nested test sessions) don't answer.
+  home.activation.restartMangoShell = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    old=$(readlink -f "''${oldGenPath:-/nonexistent}/home-files/.config/quickshell/mango" || true)
+    new=$(readlink -f "$newGenPath/home-files/.config/quickshell/mango")
+    export XDG_RUNTIME_DIR=/run/user/$(id -u)
+    if [ "$old" != "$new" ]; then
+      for sock in "$XDG_RUNTIME_DIR"/mango-*.sock; do
+        [ -S "$sock" ] || continue
+        if MANGO_INSTANCE_SIGNATURE="$sock" ${pkgs.mangowc}/bin/mmsg get version >/dev/null 2>&1; then
+          run ${pkgs.quickshell}/bin/qs kill -c mango >/dev/null 2>&1 || true
+          run env MANGO_INSTANCE_SIGNATURE="$sock" ${pkgs.mangowc}/bin/mmsg dispatch "spawn,qs -c mango"
+          break
+        fi
+      done
+    fi
+  '';
 
   # slurp: the region screenshot bind (grim and wl-copy are already installed).
   home.packages = [ pkgs.slurp pkgs.kitty pkgs.kew pkgs.cava mango-wall ];
