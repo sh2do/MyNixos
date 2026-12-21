@@ -103,6 +103,10 @@ test_cheatsheet_lists_every_bind() {
   local missing
   missing=$(comm -23 "$TMP/want.l" "$TMP/have")
   if [ -n "$missing" ]; then echo "not in the cheat sheet:"; echo "$missing"; return 1; fi
+  # And the other way: every combo the sheet's tables list must be a real bind.
+  local extra
+  extra=$(comm -13 "$TMP/want.l" "$TMP/have")
+  if [ -n "$extra" ]; then echo "in the cheat sheet but not bound in config.conf:"; echo "$extra"; return 1; fi
 }
 
 test_cheatsheet_bind_opens_it() {
