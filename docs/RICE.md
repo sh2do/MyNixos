@@ -105,6 +105,22 @@ Use `lib.fakeHash` first; the build error prints the real hash. `rotation` image
 
 Media, volume and brightness keys work even on the lock screen.
 
+### mango keys
+
+The mango session has its own binds (`modules/mango/config.conf`); the full list with explanations is [MANGO-CHEATSHEET.md](MANGO-CHEATSHEET.md), and `Super+Shift+/` opens it there. The ones that differ from niri:
+
+| Key | Action |
+| --- | --- |
+| `Super+Tab` | Cycle the tag's layout (tile, dwindle, grid) |
+| ``Super+` `` / `Super+O` | Overview |
+| `Super+Space` | Vicinae (apps, clipboard, emoji, calculator) |
+| `Super+Ctrl+W` | Wallpaper picker (the 6 hand-picked walls) |
+| `Super+1…9` / `Super+Ctrl+1…9` | Go to / send to tag |
+| `Super+U` / `Super+I` | Next / previous tag |
+| `Super+Shift+E` / `Super+Shift+Q` | Power menu |
+| `Super+Shift+R` | Reload the config |
+| `Super+Shift+/` | The mango cheat sheet |
+
 ## Menus
 
 ```sh
@@ -303,6 +319,10 @@ nix run nixpkgs#nodejs -- tests/notify-group-test.js      # notification groupin
 nix run nixpkgs#nodejs -- tests/raven-mood-test.js        # raven moods (niri bar and mango)
 nix run nixpkgs#nodejs -- tests/koi-motion-test.js        # koi swimming
 nix run nixpkgs#nodejs -- tests/beat-test.js              # koi beats in the bass
+bash tests/mango-config-test.sh                           # mango config: parses, layouts, binds, cheat sheet lists every bind
+bash tests/mango-wall-test.sh                             # mango-wall
+nix run nixpkgs#nodejs -- tests/mango-state-test.js       # mango tag / layout state
+nix run nixpkgs#nodejs -- tests/pod-queue-test.js         # centre pod queue (also pod-levels-test.js)
 python3 modules/theme/make-koi-svg.py                    # regenerate the fastfetch koi logo template
 python3 modules/boot/make-plymouth-art.py                # regenerate the boot splash art
 niri validate -c ~/.config/niri/config.kdl    # niri config check
@@ -332,6 +352,7 @@ modules/
   terminal/          foot, kitty (outside mango), fastfetch, first-terminal fish hook
   rofi/              glass theme + rice-menu
   shell/             Quickshell: TopPill (+ media.js), BottomBar, Koi (+ koi-motion.js), Raven (art and moods), Osd, Notifications (+ notify-group.js), wallpaper picker, clipboard and emoji panel (ClipPicker + clip.js, emoji.js, rice-clip)
+  mango/             the mango session: config.conf, mango-wall, shell/ (the pods), Vicinae, term/
   lock/              Quickshell lock + rice-lock + swayidle
   sddm/              login theme (Qt6, video)
   look/              polkit agent, cursor, icon, GTK and qt5ct/qt6ct themes (colours come from matugen)
@@ -339,6 +360,7 @@ modules/
   power/             NixOS: rice-power-auto (profile follows the charger), rice-fan (fan boost) and their udev rules
   gaming/            NixOS: Steam (Vulkan on the dGPU), gamemode with rice-game-power, gamescope, MangoHud
 tests/               bash tests with stubbed commands (tests/lib.sh)
+docs/                RICE.md, MANGO-CHEATSHEET.md, MANGO-CHECKLIST.md
 docs/superpowers/    design specs and implementation plans
 ```
 

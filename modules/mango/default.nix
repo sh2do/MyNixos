@@ -48,6 +48,9 @@ in
 {
   xdg.configFile."mango/config.conf".source = ./config.conf;
 
+  # Super+Shift+/ opens this in a floating terminal.
+  xdg.configFile."mango/cheatsheet.md".source = ../../docs/MANGO-CHEATSHEET.md;
+
   # The Quickshell config "mango", started by config.conf's exec_once.
   xdg.configFile."quickshell/mango".source = shell;
 

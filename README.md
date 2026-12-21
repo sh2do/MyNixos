@@ -21,9 +21,9 @@ modules/
   sddm/                       SDDM video login theme
   look/                       polkit agent, cursor, icon and GTK themes (every session)
   backup/                     rice-backup (restic) and its daily timer
-  mango/                      the mango session: config.conf, mango-wall, shell pieces (pod-queue.js, Brightness.qml)
-tests/                        bash and node tests for the rice scripts (bash tests/<name>-test.sh)
-docs/superpowers/             design spec and implementation plan
+  mango/                      the mango session: config.conf, mango-wall, the pods shell (shell/), Vicinae, terminal
+tests/                        bash and node tests for the rice scripts and the mango config (bash tests/<name>-test.sh, nix run nixpkgs#nodejs -- tests/<name>-test.js)
+docs/                         RICE.md (the guide), MANGO-CHEATSHEET.md, MANGO-CHECKLIST.md, superpowers/ (specs and plans)
 dotfiles/                     older ghostty, niri, nvim configs (reference only)
 ```
 
@@ -49,6 +49,8 @@ For the full guide (theming flow, every key, menus, lock and recovery, adding wa
 A second session next to niri, on the [mango](https://github.com/DreamMaoMao/mangowc) (mangowc) compositor. niri is untouched; pick either one at login (the session name sits under the password field; press Left or Right, or click it).
 
 - **Config:** `modules/mango/config.conf`, checked by `tests/mango-config-test.sh`. Keys follow niri wherever mango has an equivalent; `Mod+Shift+E` opens the power menu and `Super+Alt+L` locks (the shared `rice-lock`).
+- **Cheat sheet:** [docs/MANGO-CHEATSHEET.md](docs/MANGO-CHEATSHEET.md) lists every bind and what the desktop can do; `Super+Shift+/` opens it in a floating terminal. After a switch, walk through [docs/MANGO-CHECKLIST.md](docs/MANGO-CHECKLIST.md).
+- **Look:** "Plum, overgrown": frosted windows, tile / dwindle / grid layouts that alternate per tag (`Super+Tab` cycles, `` Super+` `` is the overview), three pods (tags, centre clock with notifications and OSD, status), Vicinae on `Super+Space` and a wallpaper picker on `Super+Ctrl+W`.
 - **Wallpapers:** `mango-wall` remembers which of `~/.local/share/wallpapers/mango` the shell shows (state in `~/.local/state/mango`). There is no rotation. `mango-wall list` prints the ids, `mango-wall current` the one in use and `mango-wall set ID` switches.
 - **The raven's art:** `modules/shell/RavenBody.qml` is generated; don't edit its paths by hand. Change the parts in `modules/shell/raven-art/art.js` (or the template `RavenBody.qml.in`), then run `nix run nixpkgs#nodejs -- modules/shell/raven-art/art.js && nix run nixpkgs#nodejs -- modules/shell/raven-art/gen-qml.js`. `art.svg` is a preview of the parts.
 - **Night shift and debugging:** `RICE_NIGHT=1` forces night, `RICE_NIGHT=0` day; `RICE_RAVEN_DEBUG=1` makes the raven ruffle and preen every 20 s.

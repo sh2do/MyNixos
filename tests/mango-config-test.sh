@@ -53,7 +53,63 @@ test_palette_only() {
   assert_eq "$bad" ""
 }
 
-for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_media_keys_work_when_locked test_palette_only; do
+# docs/MANGO-CHEATSHEET.md must list every bind in config.conf. The sheet's
+# first-column `Keys` may group alternatives: `Super+H/J/K/L`, `Super+Left/Right`.
+test_cheatsheet_lists_every_bind() {
+  local sheet=$PWD/docs/MANGO-CHEATSHEET.md
+  [ -f "$sheet" ]
+  awk -F, '
+    function human(k) {
+      if (length(k) == 1) return toupper(k)
+      if (k == "grave") return "BT"; if (k == "minus") return "-"
+      if (k == "equal") return "="; if (k == "slash") return "/"
+      if (k == "Page_Down") return "PageDown"; if (k == "Page_Up") return "PageUp"
+      if (k == "XF86AudioRaiseVolume") return "VolumeUp"
+      if (k == "XF86AudioLowerVolume") return "VolumeDown"
+      if (k == "XF86AudioMute") return "Mute"
+      if (k == "XF86AudioMicMute") return "MicMute"
+      if (k == "XF86AudioPlay") return "Play"
+      if (k == "XF86AudioStop") return "Stop"
+      if (k == "XF86AudioPrev") return "Prev"
+      if (k == "XF86AudioNext") return "Next"
+      if (k == "XF86MonBrightnessUp") return "BrightnessUp"
+      if (k == "XF86MonBrightnessDown") return "BrightnessDown"
+      if (k == "btn_left") return "LeftDrag"; if (k == "btn_right") return "RightDrag"
+      if (k == "DOWN") return "ScrollDown"; if (k == "UP") return "ScrollUp"
+      return k
+    }
+    /^(bind|bindl|mousebind|axisbind)=/ {
+      sub(/^[a-z]+=/, "")
+      n = split($1, m, "+"); out = ""
+      for (i = 1; i <= n; i++) if (m[i] != "NONE") {
+        w = tolower(m[i]); out = out toupper(substr(w, 1, 1)) substr(w, 2) "+"
+      }
+      print out human($2)
+    }' "$CONF" | sort -u > "$TMP/want"
+  [ -s "$TMP/want" ]
+  # Expand each backticked span of a table's first column into full combos.
+  sed 's/`` *\([^`]*\)` *``/`\1BT`/g' "$sheet" | awk -F'|' '/^\| *`/ {
+    s = $2
+    while (match(s, /`[^`]+`/)) {
+      span = substr(s, RSTART + 1, RLENGTH - 2); s = substr(s, RSTART + RLENGTH)
+      if (substr(span, length(span)) == "/" && span !~ /\/.*\/$/) { print span; continue }
+      n = split(span, a, "/"); p = a[1]; sub(/[^+]*$/, "", p)
+      print a[1]
+      for (i = 2; i <= n; i++) print (index(a[i], "+") ? a[i] : p a[i])
+    }
+  }' > "$TMP/have.raw"
+  tr 'A-Z' 'a-z' < "$TMP/have.raw" | sort -u > "$TMP/have"
+  tr 'A-Z' 'a-z' < "$TMP/want" | sort -u > "$TMP/want.l"
+  local missing
+  missing=$(comm -23 "$TMP/want.l" "$TMP/have")
+  if [ -n "$missing" ]; then echo "not in the cheat sheet:"; echo "$missing"; return 1; fi
+}
+
+test_cheatsheet_bind_opens_it() {
+  grep -q '^bind=SUPER+SHIFT,slash,spawn_shell,.*mango-term.*less \$HOME/.config/mango/cheatsheet.md' "$CONF"
+}
+
+for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_media_keys_work_when_locked test_palette_only test_cheatsheet_lists_every_bind test_cheatsheet_bind_opens_it; do
   run_test $t
 done
 finish
