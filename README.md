@@ -53,7 +53,7 @@ A second session next to niri, on the [mango](https://github.com/DreamMaoMao/man
 - **Look:** "Plum, overgrown": frosted windows, tile / dwindle / grid layouts that alternate per tag (`Super+Tab` cycles, `` Super+` `` is the overview), three pods (tags, centre clock with notifications and OSD, status), Vicinae on `Super+Space` and a wallpaper picker on `Super+Ctrl+W`.
 - **Wallpapers:** `mango-wall` remembers which of `~/.local/share/wallpapers/mango` the shell shows (state in `~/.local/state/mango`). There is no rotation. `mango-wall list` prints the ids, `mango-wall current` the one in use and `mango-wall set ID` switches.
 - **The raven's art:** `modules/shell/RavenBody.qml` is generated; don't edit its paths by hand. Change the parts in `modules/shell/raven-art/art.js` (or the template `RavenBody.qml.in`), then run `nix run nixpkgs#nodejs -- modules/shell/raven-art/art.js && nix run nixpkgs#nodejs -- modules/shell/raven-art/gen-qml.js`. `art.svg` is a preview of the parts.
-- **Night shift and debugging:** `RICE_NIGHT=1` forces night, `RICE_NIGHT=0` day; `RICE_RAVEN_DEBUG=1` makes the raven ruffle and preen every 20 s.
+- **Niri only (no raven, seasons or night shift on mango):** `RICE_NIGHT=1` forces night and `RICE_NIGHT=0` day on the niri bar; `RICE_RAVEN_DEBUG=1` makes its raven ruffle and preen every 20 s.
 
 ## Phone link
 

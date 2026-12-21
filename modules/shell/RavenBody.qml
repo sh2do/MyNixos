@@ -1,7 +1,7 @@
 // A raven perched on a line, facing left: drawn once (CurveRenderer Shapes)
-// as jointed parts that only ever move by transform. Shared by the mango shell
-// corner raven (Raven.qml) and the niri bar's, so it takes every colour as a
-// property and knows nothing of either shell.
+// as jointed parts that only ever move by transform. Used by the niri bar's raven
+// (Raven.qml); it takes every colour as a property and knows nothing of the
+// shell around it.
 //
 // The art is laid out in design units, 64 from the crown's line to the perch
 // line, and scaled to `size` px; the perch line is at `perchY`, the feet at

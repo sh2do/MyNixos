@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The niri bar's raven (and the mango shell's, if it gets one) shares RavenBody.qml: every
-# property either one sets on its RavenBody, or reads through the body's id,
+# The niri bar's raven uses RavenBody.qml: every
+# property the raven sets on its RavenBody, or reads through the body's id,
 # must be declared on RavenBody's root item (or be an Item built-in). A rename
 # there would otherwise only show as a QML error at runtime.
 # (run: bash tests/raven-interface-test.sh)
