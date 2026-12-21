@@ -254,6 +254,9 @@ in
   };
   environment.sessionVariables.QT_QPA_PLATFORMTHEME = "qt5ct";
 
+  # package:sqlite3 in Flutter apps opens libsqlite3 from here
+  environment.sessionVariables.SQLITE3_LIB_PATH = "${pkgs.sqlite.out}/lib";
+
   # Firefox loads the matugen userChrome/userContent that rice-wall copies into
   # each profile only with this preference on. "default", not locked.
   programs.firefox = {
@@ -328,6 +331,11 @@ in
     comma
     nixfmt
     ni
+
+    # Flutter desktop (retailstar_pos); sqlite is loaded through
+    # SQLITE3_LIB_PATH, set below
+    flutter
+    sqlite
 
     # Config management: Nix editing, linting and inspection
     nixd # Nix language server for nvim
