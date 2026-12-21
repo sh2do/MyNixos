@@ -79,7 +79,7 @@ in
   '';
 
   # slurp: the region screenshot bind (grim and wl-copy are already installed).
-  home.packages = [ pkgs.slurp pkgs.kitty pkgs.kew pkgs.cava mango-wall ];
+  home.packages = [ pkgs.wlopm pkgs.slurp pkgs.kitty pkgs.kew pkgs.cava mango-wall ];
 
   # Plum terminal stack. kitty, starship and cava are only pointed at these
   # inside mango: STARSHIP_CONFIG is set on mango's own kitty launch (the Mod+T

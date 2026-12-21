@@ -109,7 +109,13 @@ test_cheatsheet_bind_opens_it() {
   grep -q '^bind=SUPER+SHIFT,slash,spawn_shell,.*mango-term.*less \$HOME/.config/mango/cheatsheet.md' "$CONF"
 }
 
-for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_media_keys_work_when_locked test_palette_only test_cheatsheet_lists_every_bind test_cheatsheet_bind_opens_it; do
+# Screens-off must be a toggle: mango does not wake outputs on input, so a
+# second press of the same bind is the way back.
+test_screens_off_bind_toggles() {
+  grep -q "^bind=SUPER+SHIFT,p,spawn_shell,wlopm --toggle '\\*'\$" "$CONF"
+}
+
+for t in test_config_parses test_layouts_alternate_and_cycle test_overview_and_tab_bound test_media_keys_work_when_locked test_palette_only test_cheatsheet_lists_every_bind test_cheatsheet_bind_opens_it test_screens_off_bind_toggles; do
   run_test $t
 done
 finish

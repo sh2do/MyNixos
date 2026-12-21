@@ -103,7 +103,7 @@ Saved to `~/Pictures/Screenshots` and copied to the clipboard.
 | `Super+Shift+Q` | Power menu |
 | `Super+Shift+E` | Power menu |
 | `Ctrl+Alt+Delete` | Power menu |
-| `Super+Shift+P` | Screens off (any key wakes them) |
+| `Super+Shift+P` | Screens off — press again to wake |
 | `Super+Shift+R` | Reload the mango config |
 
 ## What you can do on mango
