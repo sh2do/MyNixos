@@ -159,6 +159,16 @@ in
   # autostart); the bar and phone-alert talk to it.
   programs.kdeconnect.enable = true;
 
+  # Tailscale mesh VPN (tailscaled, tailscale CLI). Log in once with
+  # `sudo tailscale up`; the tailscale0 interface is trusted by the firewall
+  # and the daemon's UDP port is opened.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "client";
+  };
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
